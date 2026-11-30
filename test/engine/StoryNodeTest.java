@@ -3,6 +3,7 @@ package engine;
 import org.junit.jupiter.api.Test;
 import java.awt.*;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -87,6 +88,26 @@ public class StoryNodeTest {
 
         // The StoryNode should still contain only one choice!
         assertEquals(1, intro.getChoices().size());
+    }
+
+    // Verify getNpcIds when a node has no NPCs and when a node has NPC IDs defined
+    @Test
+    public void testGetNpcIds() {
+        StoryNode nodeWithoutNpc = new StoryNode(
+                "corner",
+                "A corner leads to two paths.",
+                Collections.emptyList()
+        );
+        assertTrue(nodeWithoutNpc.getNpcIds().isEmpty());
+
+        List<String> npcIds = List.of("n1", "n2");
+        StoryNode nodeWithNpc = new StoryNode(
+                "intersection",
+                "Stand at intersection facing choices",
+                Collections.emptyList(),
+                npcIds
+        );
+        assertEquals(List.of("n1", "n2"), nodeWithNpc.getNpcIds());
     }
 }
 

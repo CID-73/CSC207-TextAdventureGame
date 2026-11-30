@@ -1,67 +1,72 @@
-// Npc: a character the player can talk to (ID, name, persona used by the dialogue service)
-//
-// Npc
-// - String id
-// - String name
-// - String persona
-// + String getId()
-// + String getName()
-// + String getPersona()
 package engine;
 
+import java.util.Objects;
+
 /**
- * A non-player character that can appear in scenes and be talked to.
- *
- * The persona is a short description of who the character is and how they speak,
- * e.g. "A grumpy old blacksmith who knows the cave is dangerous".
- * The dialogue service uses it to answer in character.
+ * Represents the non-player character (NPC) in a story.
  */
 public class Npc {
 
-    // Attributes
     private final String id;
     private final String name;
     private final String persona;
 
     /**
-     * @param id      unique ID used by scenes to refer to this NPC
-     * @param name    the name shown to the player
-     * @param persona who the NPC is and how they behave
-     * @throws IllegalArgumentException if any argument is null or blank
+     * Creates an NPC that NPC has its ID, name, and an optional persona.
+     * @param id      non-null, non-blank unique identifier
+     * @param name    non-null, non-blank display name
+     * @param persona character description, default to empty string if null
      */
     public Npc(String id, String name, String persona) {
         if (id == null || id.isBlank()) {
-            throw new IllegalArgumentException("NPC id must not be empty");
+            throw new IllegalArgumentException("NPC id must not be null or blank");
         }
         if (name == null || name.isBlank()) {
-            throw new IllegalArgumentException("NPC name must not be empty");
+            throw new IllegalArgumentException("NPC name must not be null or blank");
         }
-        if (persona == null || persona.isBlank()) {
-            throw new IllegalArgumentException("NPC persona must not be empty");
-        }
+
         this.id = id;
         this.name = name;
-        this.persona = persona;
+        if (persona != null) {
+            this.persona = persona;
+        } else {
+            this.persona = "";
+        }
     }
 
-    /**
-     * @return the unique ID of this NPC.
-     */
     public String getId() {
-        return id;
+        return this.id;
     }
 
-    /**
-     * @return the name shown to the player.
-     */
     public String getName() {
-        return name;
+        return this.name;
     }
 
-    /**
-     * @return the description of who this NPC is and how they speak.
-     */
     public String getPersona() {
-        return persona;
+        return this.persona;
+    }
+
+    // Two NPCs are considered the same entity if they shared the same story-level ID.
+    @Override
+    public boolean equals(Object o) {
+        if (this == o) return true;
+        if (!(o instanceof Npc)) return false;
+        Npc npc = (Npc) o;
+        return this.id.equals(npc.id);
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hash(id);
+    }
+
+    // Return a string representation of this NPC.
+    @Override
+    public String toString() {
+        return "Npc{" +
+                "id='" + id + '\'' +
+                ", name=" + name + '\'' +
+                ", persona=" + persona + '\'' +
+                "}";
     }
 }

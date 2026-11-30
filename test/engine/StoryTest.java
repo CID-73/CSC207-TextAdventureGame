@@ -3,10 +3,7 @@ package engine;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 
-import java.util.HashMap;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 
 import static org.junit.jupiter.api.Assertions.*;
 
@@ -86,6 +83,104 @@ public class StoryTest {
         assertEquals(Optional.of(bridgeNode), story.findNode("bridgeScene"));
     }
 
+    // Verify getNpc() returns matching npc when present and null when absent
+    @Test
+    void testGetNpc() {
+        assertNull(story.getNpc("n1"));
+
+        Npc npc1 = new Npc("n01", "Chef", "Cook delicious food");
+        Story storyWithNpc = new Story(
+                "Fantastic Adventure",
+                "start",
+                nodes,
+                Map.of("n01", npc1)
+        );
+
+        assertEquals(npc1, storyWithNpc.getNpc("n01"));
+        assertNull(storyWithNpc.getNpc("unknown_id"));
+    }
+
+    // Verify findNpc() returns Optional.empty() when missing and populated Optional when found
+    @Test
+    void testFindNpc() {
+        assertTrue(story.findNpc("n1").isEmpty());
+
+        Npc npc1 = new Npc("n01", "Chef", "Cook delicious food");
+        Story storyWithNpc = new Story(
+                "Fantastic Adventure",
+                "start",
+                nodes,
+                Map.of("n01", npc1)
+        );
+
+        Optional<Npc> found = storyWithNpc.findNpc("n01");
+        assertTrue(found.isPresent());
+        assertEquals("Chef", found.get().getName());
+        assertTrue(storyWithNpc.findNpc("missing_id").isEmpty());
+    }
+
+    // Verify getNpcs() returns an unmodifiable map of all defined NPCs
+    @Test
+    void testGetNpcs(){
+        assertTrue(story.getNpcs().isEmpty());
+
+        Npc npc1 = new Npc("n01", "Chef", "Cook delicious food");
+        Story storyWithNpc = new Story(
+                "Fantastic Adventure",
+                "start",
+                nodes,
+                Map.of("n01", npc1)
+        );
+
+        Map<String, Npc> npcs = storyWithNpc.getNpcs();
+        assertEquals(1, npcs.size());
+        assertEquals(npc1, npcs.get("n01"));
+    }
+
+    // Verify validate() throws a clear error for unknown NPCs
+    @Test
+    void testValidateNpcId() {
+        Npc npc1 = new Npc("n01", "Chef", "Cook delicious food");
+        Map<String, Npc> npcs = new HashMap<>();
+        npcs.put("n01", npc1);
+
+        List<Choice> choices = new ArrayList<>();
+        choices.add(new Choice("Ask for the menu", "node1"));
+
+        // Case1
+        List<String> validIds = new ArrayList<>();
+        validIds.add("n01");
+
+        StoryNode validNode = new StoryNode(
+                "start",
+                "Stand in front of a food truck.",
+                choices,
+                validIds
+        );
+        Map<String, StoryNode> validNodes = new HashMap<>();
+        validNodes.put("start", validNode);
+
+        Story validStory = new Story("Fantastic Adventure", "start", validNodes, npcs);
+        assertEquals(npc1, validStory.getNpc("n01"));
+
+        // Case2
+        List<String> invalidIds = new ArrayList<>();
+        invalidIds.add("non_exist_npc");
+
+        StoryNode invalidNode = new StoryNode(
+                "start",
+                "Stand in front of a food truck.",
+                choices,
+                invalidIds
+        );
+        Map<String, StoryNode> invalidNodes = new HashMap<>();
+        invalidNodes.put("start", invalidNode);
+
+        assertThrows(IllegalArgumentException.class,
+                () -> new Story("Fantanstic Adventure", "start", invalidNodes, npcs));
+    }
+
+
     @Test
     void testAddNodeCanBeFound() {
         // A node added with addNode should be found by its ID
@@ -94,6 +189,7 @@ public class StoryTest {
 
         assertEquals(caveNode, story.getNode("plot1"));
     }
+
 
     @Test
     void testAddNodeThrowDuplicateOrNull() {
