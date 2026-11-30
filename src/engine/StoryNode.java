@@ -28,15 +28,26 @@ public class StoryNode {
     private final String description;
     // Available choices, each containing text, and a target node ID
     private final List<Choice> choices;
+    // IDs of NPCs that appear in this scene (matched against NPCS defined in the Story)
+    private final List<String> npcIds;
 
     // Constructor
+    public StoryNode(String id, String description, List<Choice> choices) {
+        this(id, description, choices, Collections.emptyList());
+    }
     public StoryNode(String id, String description,
-                     List<Choice> choices) {
+                     List<Choice> choices, List<String> npcIds) {
         this.id = id;
         this.description = description;
         // Create copy of the list, so other parts of the program
         // can't add or remove from OG list; ≠ affecting the scene!
         this.choices = new ArrayList<>(choices);
+
+        if (npcIds != null) {
+            this.npcIds = new ArrayList<>(npcIds);
+        } else {
+            this.npcIds = new ArrayList<>();
+        }
     }
 
     /**
@@ -61,6 +72,14 @@ public class StoryNode {
         // Ex: 1) scene.getChoices().get(0) // gets first choice.
         // 2) scene.getChoices().add(newChoice); // Throws UnsupportedOpperationException to add anything.
         return Collections.unmodifiableList(choices);
+    }
+
+    /**
+     * Return an unmodifiable list of NPC IDs present in this scene.
+     * @return unmodifiable list of NPC IDs associated with this node
+     */
+    public List<String> getNpcIds() {
+        return Collections.unmodifiableList(npcIds);
     }
 
     /**
