@@ -20,12 +20,24 @@ public class Story {
     private String title;
     private String startNodeId;
     private Map<String, StoryNode> nodes;
+    // All NPCs in the story, looked up by NPC ID
+    private Map<String, Npc> npcs;
 
     public Story(String title, String startNodeId, Map<String, StoryNode> nodes) {
+        this(title, startNodeId, nodes, null);
+    }
+
+    /**
+     * Creates a story that has NPCs.
+     *
+     * @param npcs all NPCs used by the scenes, looked up by NPC ID; may be null if there are none
+     */
+    public Story(String title, String startNodeId, Map<String, StoryNode> nodes, Map<String, Npc> npcs) {
         this.title = title;
         this.startNodeId = startNodeId;
         // Keep the caller's map (no copy), so nodes added to it later
         this.nodes = (nodes != null) ? nodes : new HashMap<>();
+        this.npcs = (npcs != null) ? new HashMap<>(npcs) : new HashMap<>();
         validate();
     }
 
@@ -47,6 +59,14 @@ public class Story {
      */
     public StoryNode getNode(String nodeId) {
         return nodes.get(nodeId);
+    }
+
+    /**
+     * @param npcId the ID of the NPC to look up
+     * @return the NPC with this ID, or null if it doesn't exist
+     */
+    public Npc getNpc(String npcId) {
+        return npcs.get(npcId);
     }
 
     // Only the start node is required. A choice may point to a node that doesn't exist yet,
