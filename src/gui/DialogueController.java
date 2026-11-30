@@ -11,7 +11,10 @@
 package gui;
 
 import api.Game;
+import api.NpcView;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Supplier;
 
 /**
@@ -52,9 +55,26 @@ public class DialogueController {
      * @param npcIndex which NPC (0 = first NPC in Game.getNpcs())
      */
     public void open(int npcIndex) {
-        // TODO (C): ignore if there is no game or npcIndex is out of range;
-        //  set open = true, npcIndex, npcName (from game.getNpcs()), empty transcript,
-        //  waiting = false, error = null; fireChanged()
+        // Also ignored while waiting, so a late reply can't land in another NPC's conversation
+        if (viewModel.isWaiting()) {
+            return;
+        }
+        Game current = game.get();
+        if (current == null) {
+            return;
+        }
+        List<NpcView> npcs = current.getNpcs();
+        if (npcIndex < 0 || npcIndex >= npcs.size()) {
+            return;
+        }
+
+        viewModel.setOpen(true);
+        viewModel.setNpcIndex(npcIndex);
+        viewModel.setNpcName(npcs.get(npcIndex).getName());
+        viewModel.setTranscript(List.of());
+        viewModel.setWaiting(false);
+        viewModel.setError(null);
+        viewModel.fireChanged();
     }
 
     /**
@@ -63,18 +83,48 @@ public class DialogueController {
      * @param message what the player typed; blank messages are ignored
      */
     public void send(String message) {
-        // TODO (C): ignore if not open, waiting, or message is blank;
-        //  set waiting = true, error = null; fireChanged();
-        //  runner.run(() -> game.get().talkTo(npcIndex, message.trim()), ...)
-        //  on success: add "You: ..." and "<name>: <reply>" to the transcript
-        //  on error:   error = "<name> seems lost in thought... try again"
-        //  in both cases: waiting = false; fireChanged()
+        if (!viewModel.isOpen() || viewModel.isWaiting() || message == null || message.isBlank()) {
+            return;
+        }
+        Game current = game.get();
+        if (current == null) {
+            return;
+        }
+        String text = message.trim();
+        int npcIndex = viewModel.getNpcIndex();
+        String name = viewModel.getNpcName();
+
+        viewModel.setWaiting(true);
+        viewModel.setError(null);
+        viewModel.fireChanged();
+
+        runner.run(
+                () -> current.talkTo(npcIndex, text),
+                reply -> {
+                    List<String> transcript = new ArrayList<>(viewModel.getTranscript());
+                    transcript.add("You: " + text);
+                    transcript.add(name + ": " + reply);
+                    viewModel.setTranscript(transcript);
+                    viewModel.setWaiting(false);
+                    viewModel.fireChanged();
+                },
+                e -> {
+                    // Nothing is added, so the player can send the same message again
+                    viewModel.setError(name + " seems lost in thought... try again");
+                    viewModel.setWaiting(false);
+                    viewModel.fireChanged();
+                });
     }
 
     /**
      * Closes the dialogue window. Ignored while waiting for a reply.
      */
     public void close() {
-        // TODO (C): ignore if waiting; set open = false, npcIndex = -1; fireChanged()
+        if (viewModel.isWaiting()) {
+            return;
+        }
+        viewModel.setOpen(false);
+        viewModel.setNpcIndex(-1);
+        viewModel.fireChanged();
     }
 }

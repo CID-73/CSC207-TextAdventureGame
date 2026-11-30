@@ -12,8 +12,12 @@
 // + Game getGame()
 package gui;
 
+import api.ChoiceView;
 import api.Game;
+import api.NpcView;
 
+import java.util.ArrayList;
+import java.util.List;
 import java.util.function.Function;
 
 /**
@@ -59,9 +63,29 @@ public class GameController {
      * @param playerName the name typed by the player; blank or null means DEFAULT_PLAYER_NAME
      */
     public void start(String playerName) {
-        // TODO (A): create the game with gameFactory, then copy title, player name,
-        //  description, choices and NPC names into the view model;
-        //  set started = true, over = game.isOver(), error = null; fireChanged()
+        if (viewModel.isLoading()) {
+            return;
+        }
+        String name = (playerName == null || playerName.isBlank()) ? DEFAULT_PLAYER_NAME : playerName.trim();
+
+        Game newGame;
+        try {
+            newGame = gameFactory.apply(name);
+        } catch (RuntimeException e) {
+            // The game couldn't be created; stay on the start screen and say why
+            viewModel.setError(messageOf(e));
+            viewModel.fireChanged();
+            return;
+        }
+
+        game = newGame;
+        viewModel.setTitle(game.getTitle());
+        viewModel.setPlayerName(game.getPlayerName());
+        copyScene();
+        viewModel.setStarted(true);
+        viewModel.setLoading(false);
+        viewModel.setError(null);
+        viewModel.fireChanged();
     }
 
     /**
@@ -71,20 +95,81 @@ public class GameController {
      * @param choiceIndex which choice was picked (0 = first choice)
      */
     public void choose(int choiceIndex) {
-        // TODO (A): ignore if there is no game or viewModel.isLoading();
-        //  set loading = true, error = null; fireChanged();
-        //  runner.run(() -> { game.choose(choiceIndex); return null; }, ...)
-        //  on success: copy the new scene into the view model (over = game.isOver())
-        //  on error:   error = e.getMessage() (the scene stays the same)
-        //  in both cases: loading = false; fireChanged()
+        if (game == null || viewModel.isLoading()) {
+            return;
+        }
+        viewModel.setLoading(true);
+        viewModel.setError(null);
+        viewModel.fireChanged();
+
+        // Keep a reference, so the background work always uses the game it started with
+        Game current = game;
+        runner.run(
+                () -> {
+                    current.choose(choiceIndex);
+                    return null;
+                },
+                ignored -> {
+                    copyScene();
+                    viewModel.setLoading(false);
+                    viewModel.fireChanged();
+                },
+                e -> {
+                    // The player stays where they are, so the scene in the view model is unchanged
+                    viewModel.setError(messageOf(e));
+                    viewModel.setLoading(false);
+                    viewModel.fireChanged();
+                });
     }
 
     /**
      * Forgets the current game and goes back to the start screen.
      */
     public void restart() {
-        // TODO (A): ignore if viewModel.isLoading(); game = null;
-        //  reset the view model (started = false, over = false, error = null, empty scene); fireChanged()
+        if (viewModel.isLoading()) {
+            return;
+        }
+        game = null;
+        viewModel.setTitle("");
+        viewModel.setPlayerName("");
+        viewModel.setDescription("");
+        viewModel.setChoices(List.of());
+        viewModel.setNpcNames(List.of());
+        viewModel.setStarted(false);
+        viewModel.setOver(false);
+        viewModel.setError(null);
+        viewModel.fireChanged();
+    }
+
+    /**
+     * Copies the current scene from the game into the view model (does not fire).
+     * At an ending there are no choices and no NPCs.
+     */
+    private void copyScene() {
+        boolean over = game.isOver();
+        viewModel.setDescription(game.getDescription());
+        viewModel.setOver(over);
+
+        List<String> choices = new ArrayList<>();
+        List<String> npcNames = new ArrayList<>();
+        if (!over) {
+            for (ChoiceView choice : game.getChoices()) {
+                choices.add(choice.getText());
+            }
+            for (NpcView npc : game.getNpcs()) {
+                npcNames.add(npc.getName());
+            }
+        }
+        viewModel.setChoices(choices);
+        viewModel.setNpcNames(npcNames);
+    }
+
+    /**
+     * @return the exception's message, or a general one if it has none
+     */
+    private static String messageOf(Exception e) {
+        String message = e.getMessage();
+        return (message == null || message.isBlank()) ? "Something went wrong. Please try again." : message;
     }
 
     /**
