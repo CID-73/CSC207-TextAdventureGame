@@ -4,7 +4,7 @@
 // - GeminiApi gemini
 // + String reply(Npc npc, String sceneDescription, List<DialogueLine> history, String playerMessage)
 // + JsonObject buildRequest(Npc npc, String sceneDescription, List<DialogueLine> history, String playerMessage)
-package ai;
+package gemini;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonObject;

@@ -7,7 +7,7 @@
 // + GeminiClient fromEnvironment()
 // + String generateContent(JsonObject request)
 // + String extractText(String responseBody)
-package ai;
+package gemini;
 
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;

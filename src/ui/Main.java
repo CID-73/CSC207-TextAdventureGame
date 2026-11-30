@@ -1,14 +1,16 @@
 // Main: entry point; creates the story, engine and UI, then starts the game
 package ui;
 
-import ai.GeminiClient;
-import ai.GeminiNpcDialogueService;
 import engine.Choice;
 import engine.GameEngine;
 import engine.Npc;
 import engine.NpcDialogueService;
+import engine.SceneGenerator;
 import engine.Story;
 import engine.StoryNode;
+import gemini.GeminiClient;
+import gemini.GeminiNpcDialogueService;
+import gemini.GeminiSceneGenerator;
 
 import java.util.HashMap;
 import java.util.List;
@@ -20,13 +22,17 @@ public class Main {
     public static void main(String[] args) {
         Scanner in = new Scanner(System.in);
 
-        // NPC replies come from Gemini when GEMINI_API_KEY is set; otherwise NPCs give a fallback line
+        // Gemini writes missing scenes and NPC replies when GEMINI_API_KEY is set.
+        // One client is shared by both features.
+        SceneGenerator sceneGenerator = null;
         NpcDialogueService dialogueService = null;
         GeminiClient gemini = GeminiClient.fromEnvironment();
         if (gemini != null) {
+            sceneGenerator = new GeminiSceneGenerator(gemini);
             dialogueService = new GeminiNpcDialogueService(gemini);
         } else {
-            System.out.println("GEMINI_API_KEY is not set, so NPCs can't really talk in this game.");
+            System.out.println("GEMINI_API_KEY is not set, so new scenes can't be generated "
+                    + "and NPCs can't really talk in this game.");
             System.out.println();
         }
 
@@ -36,12 +42,13 @@ public class Main {
             playerName = "Traveller";
         }
 
-        GameEngine game = new GameEngine(createDemoStory(), playerName, null, dialogueService);
+        GameEngine game = new GameEngine(createDemoStory(), playerName, sceneGenerator, dialogueService);
         new ConsoleUI(game, in, System.out).run();
     }
 
     /**
      * A small story with two NPCs, used until stories are loaded from elsewhere.
+     * The forest path isn't written, so Gemini generates it when the player picks it.
      */
     private static Story createDemoStory() {
         Map<String, Npc> npcs = new HashMap<>();
@@ -58,6 +65,7 @@ public class Main {
                 "You stand in a quiet village square. Smoke rises from the blacksmith's forge, "
                         + "and a narrow path leads north towards a dark cave.",
                 List.of(new Choice("Follow the path to the cave", "cave"),
+                        new Choice("Explore the forest to the east", "forest"),
                         new Choice("Go back home", "home")),
                 List.of("blacksmith")));
         nodes.put("cave", new StoryNode("cave",

@@ -2,7 +2,7 @@
 //
 // GeminiApi(interface)
 // + String generateContent(JsonObject request)
-package ai;
+package gemini;
 
 import com.google.gson.JsonObject;
 

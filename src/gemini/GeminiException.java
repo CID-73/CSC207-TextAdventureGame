@@ -1,5 +1,5 @@
 // GeminiException: a call to the Gemini API failed (missing key, network error, error status, bad response)
-package ai;
+package gemini;
 
 /**
  * Thrown when a request to the Gemini API fails.
