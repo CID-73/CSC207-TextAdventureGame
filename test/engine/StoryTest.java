@@ -139,7 +139,7 @@ public class StoryTest {
 
     // Verify validate() throws a clear error for unknown NPCs
     @Test
-    void testValidateNpcId(){
+    void testValidateNpcId() {
         Npc npc1 = new Npc("n01", "Chef", "Cook delicious food");
         Map<String, Npc> npcs = new HashMap<>();
         npcs.put("n01", npc1);
@@ -178,5 +178,26 @@ public class StoryTest {
 
         assertThrows(IllegalArgumentException.class,
                 () -> new Story("Fantanstic Adventure", "start", invalidNodes, npcs));
+    }
+
+    @Test
+    void testAddNodeCanBeFound() {
+        // A node added with addNode should be found by its ID
+        StoryNode caveNode = new StoryNode("plot1", "A dark cave.", List.of());
+        story.addNode(caveNode);
+
+        assertEquals(caveNode, story.getNode("plot1"));
+    }
+
+
+    @Test
+    void testAddNodeThrowDuplicateOrNull() {
+        // Adding a node whose ID already exists, or a null node, should be rejected
+        StoryNode duplicate = new StoryNode("start", "Another start.", List.of());
+        assertThrows(IllegalArgumentException.class, () -> story.addNode(duplicate));
+        assertThrows(IllegalArgumentException.class, () -> story.addNode(null));
+
+        // The original start node should not be replaced
+        assertEquals(startNode, story.getNode("start"));
     }
 }

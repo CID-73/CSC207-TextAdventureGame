@@ -86,6 +86,24 @@ public class Story {
     public Optional<Npc> findNpc(String npcId) {
         return Optional.ofNullable(npcs.get(npcId));
     }
+
+    /**
+     * Adds a new scene to the story, e.g. one that was just generated.
+     *
+     * @param node the scene to add
+     * @throws IllegalArgumentException if node is null,
+     *                                  or a scene with the same ID already exists
+     */
+    public void addNode(StoryNode node) {
+        if (node == null) {
+            throw new IllegalArgumentException("Node must not be null");
+        }
+        if (nodes.containsKey(node.getId())) {
+            throw new IllegalArgumentException("Node already exists: " + node.getId());
+        }
+        nodes.put(node.getId(), node);
+    }
+
     // Only the start node is required. A choice may point to a node that doesn't exist yet,
     // because it can be written or generated later
     // Validate that every NPC ID referenced by any story node is defined in the story's NPC map
