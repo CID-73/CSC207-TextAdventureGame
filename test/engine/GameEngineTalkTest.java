@@ -62,7 +62,7 @@ public class GameEngineTalkTest {
         nodes.put("home", new StoryNode("home", "You are home. The end.", List.of()));
 
         service = new FakeDialogueService();
-        engine = new GameEngine(new Story("Village", "square", nodes, npcs), "Player", service);
+        engine = new GameEngine(new Story("Village", "square", nodes, npcs), "Player", null, service);
     }
 
     @Test

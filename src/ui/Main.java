@@ -36,7 +36,7 @@ public class Main {
             playerName = "Traveller";
         }
 
-        GameEngine game = new GameEngine(createDemoStory(), playerName, dialogueService);
+        GameEngine game = new GameEngine(createDemoStory(), playerName, null, dialogueService);
         new ConsoleUI(game, in, System.out).run();
     }
 

@@ -36,7 +36,7 @@ public class ConsoleUITest {
                 List.of(new Choice("Go home", "home"), new Choice("Unwritten path", "missing")),
                 List.of("smith")));
         nodes.put("home", new StoryNode("home", "You are home.", List.of()));
-        return new GameEngine(new Story("Village", "square", nodes, npcs), "Alex",
+        return new GameEngine(new Story("Village", "square", nodes, npcs), "Alex", null,
                 (npc, scene, history, message) -> "You said: " + message);
     }
 

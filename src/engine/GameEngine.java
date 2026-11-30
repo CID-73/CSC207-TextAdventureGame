@@ -3,6 +3,9 @@
 // GameEngine(game loop)
 // - Story story
 // - GameState state
+// - SceneGenerator generator   // null = no generation
+// - int generatedCount
+// - NpcDialogueService dialogueService   // null = NPCs can't reply
 // + StoryNode getCurrentNode()
 // + String getTitle()
 // + String getPlayerName()
@@ -28,20 +31,41 @@ import java.util.List;
  */
 public class GameEngine implements Game {
 
+    // After this many generated scenes, the next generated scene must be an ending
+    static final int MAX_GENERATED_SCENES = 8;
+    // How many recent scenes are sent to the generator
+    static final int RECENT_SCENE_COUNT = 5;
+
     // Attributes
     private final Story story;
     private final GameState state;
+    private final SceneGenerator generator;   // null means: don't generate scenes
+    private int generatedCount = 0;
     // Produces NPC replies; null if NPC dialogue is not available
     private final NpcDialogueService dialogueService;
 
     /**
-     * Starts a new game at the story's start scene, without NPC dialogue.
+     * Starts a new game at the story's start scene, without scene generation or NPC dialogue.
+     * Picking a path that hasn't been written yet throws an IllegalStateException.
      *
      * @param story      the story to play
      * @param playerName the player's name
      */
     public GameEngine(Story story, String playerName) {
-        this(story, playerName, null);
+        this(story, playerName, null, null);
+    }
+
+    /**
+     * Starts a new game at the story's start scene, without NPC dialogue.
+     * When the player picks a path that hasn't been written yet,
+     * the generator creates the next scene.
+     *
+     * @param story      the story to play
+     * @param playerName the player's name
+     * @param generator  creates missing scenes; null to turn generation off
+     */
+    public GameEngine(Story story, String playerName, SceneGenerator generator) {
+        this(story, playerName, generator, null);
     }
 
     /**
@@ -49,12 +73,15 @@ public class GameEngine implements Game {
      *
      * @param story           the story to play
      * @param playerName      the player's name
+     * @param generator       creates missing scenes; null to turn generation off
      * @param dialogueService produces NPC replies (e.g. backed by Gemini);
-     *                        may be null, in which case NPCs can't reply (talkTo throws NpcUnavailableException)
+     *                        null if NPCs can't reply (talkTo then throws NpcUnavailableException)
      */
-    public GameEngine(Story story, String playerName, NpcDialogueService dialogueService) {
+    public GameEngine(Story story, String playerName,
+                      SceneGenerator generator, NpcDialogueService dialogueService) {
         this.story = story;
         this.state = new GameState(playerName, story.getStartNode().getId());
+        this.generator = generator;
         this.dialogueService = dialogueService;
     }
 
@@ -106,10 +133,14 @@ public class GameEngine implements Game {
 
     /**
      * Moves the player along the choice they picked.
+     * If the chosen scene hasn't been written yet and there is a generator,
+     * the generator creates it first.
      *
      * @param choiceIndex which choice was picked (0 = first choice)
      * @throws IllegalStateException    if the game is already over,
-     *                                  or the chosen scene hasn't been written yet
+     *                                  or the chosen scene hasn't been written yet and there is no generator
+     * @throws SceneGenerationException if the scene could not be generated;
+     *                                  the player stays in the current scene
      * @throws IllegalArgumentException if choiceIndex is not a valid choice
      */
     @Override
@@ -123,15 +154,81 @@ public class GameEngine implements Game {
             throw new IllegalArgumentException("Invalid choice: " + choiceIndex);
         }
 
-        String targetId = choices.get(choiceIndex).getTargetNodeId();
+        Choice choice = choices.get(choiceIndex);
+        String targetId = choice.getTargetNodeId();
 
         // A choice may point to a scene that hasn't been written yet.
-        // Don't move the player there; stay in the current scene instead.
         if (story.getNode(targetId) == null) {
-            throw new IllegalStateException("Scene not written yet: " + targetId);
+            if (generator == null) {
+                // No generator: don't move the player; stay in the current scene instead.
+                throw new IllegalStateException("Scene not written yet: " + targetId);
+            }
+            // If this throws, the lines below don't run, so the player stays where they are
+            StoryNode newNode = generateScene(targetId, choice.getText());
+            story.addNode(newNode);
+            generatedCount++;
         }
 
         state.moveTo(targetId);
+    }
+
+    /**
+     * Asks the generator for a new scene and checks that it's usable.
+     *
+     * @param nodeId     the ID the new scene will get (the chosen choice's target ID)
+     * @param choiceText the text of the choice the player picked
+     * @return the new scene, ready to add to the story
+     * @throws SceneGenerationException if the generator failed or returned a bad scene
+     */
+    private StoryNode generateScene(String nodeId, String choiceText) {
+        boolean mustEnd = generatedCount + 1 >= MAX_GENERATED_SCENES;
+
+        GeneratedScene scene;
+        try {
+            scene = generator.generate(story.getTitle(), recentDescriptions(), choiceText, mustEnd);
+        } catch (SceneGenerationException e) {
+            throw e;
+        } catch (RuntimeException e) {
+            // Any other error from the generator is treated as a generation failure too
+            throw new SceneGenerationException("Could not create the next scene", e);
+        }
+
+        if (scene == null || scene.getDescription() == null || scene.getDescription().isBlank()) {
+            throw new SceneGenerationException("The new scene has no description");
+        }
+
+        List<String> texts = scene.getChoiceTexts();
+        if (mustEnd && !texts.isEmpty()) {
+            throw new SceneGenerationException("The story should end here, but the new scene has choices");
+        }
+        if (!mustEnd && (texts.size() < 2 || texts.size() > 3)) {
+            throw new SceneGenerationException("The new scene should have 2-3 choices, but has " + texts.size());
+        }
+
+        // Each new choice points to a scene that doesn't exist yet;
+        // it will be generated when the player picks it.
+        List<Choice> newChoices = new ArrayList<>();
+        for (int i = 0; i < texts.size(); i++) {
+            try {
+                newChoices.add(new Choice(texts.get(i), nodeId + "-" + (i + 1)));
+            } catch (IllegalArgumentException e) {
+                throw new SceneGenerationException("The new scene has an empty choice", e);
+            }
+        }
+        return new StoryNode(nodeId, scene.getDescription(), newChoices);
+    }
+
+    /**
+     * @return descriptions of the last few scenes the player visited, oldest first.
+     */
+    private List<String> recentDescriptions() {
+        List<String> history = state.getHistory();
+        int from = Math.max(0, history.size() - RECENT_SCENE_COUNT);
+        List<String> descriptions = new ArrayList<>();
+        for (String id : history.subList(from, history.size())) {
+            descriptions.add(story.getNode(id).getDescription());
+        }
+        return descriptions;
     }
 
     /**

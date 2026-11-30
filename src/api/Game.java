@@ -48,7 +48,10 @@ public interface Game {
      * @param choiceIndex which choice was picked (0 = first choice).
      *                    Players usually see choices numbered from 1, so the UI subtracts 1.
      * @throws IllegalStateException    if the game is already over,
-     *                                  or the chosen scene hasn't been written yet
+     *                                  the chosen scene hasn't been written yet,
+     *                                  or a new scene could not be generated.
+     *                                  The player stays in the current scene;
+     *                                  getMessage() says what went wrong.
      * @throws IllegalArgumentException if choiceIndex is not a valid choice
      */
     void choose(int choiceIndex);
