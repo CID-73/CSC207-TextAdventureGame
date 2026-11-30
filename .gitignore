@@ -1,1 +1,5 @@
 .idea/
+# Maven build output
+target/
+# Local secrets (e.g. GEMINI_API_KEY); never commit API keys
+.env

@@ -65,6 +65,32 @@ public class GeminiSceneGeneratorTest {
     }
 
     @Test
+    void testGenerateAsksForJsonAndParsesTheReply() {
+        // A fake GeminiApi replaces the real client, so no network or key is needed
+        GeminiSceneGenerator generator = new GeminiSceneGenerator(request -> {
+            assertEquals("application/json", request.getAsJsonObject("generationConfig")
+                    .get("responseMimeType").getAsString());
+            return "{\"description\": \"A misty lake.\", \"choices\": [\"Swim\", \"Rest\"]}";
+        });
+
+        GeneratedScene scene = generator.generate("Fantastic Adventure",
+                List.of("You wake up in a forest."), "Walk north", false);
+
+        assertEquals("A misty lake.", scene.getDescription());
+        assertEquals(List.of("Swim", "Rest"), scene.getChoiceTexts());
+    }
+
+    @Test
+    void testGeminiFailureBecomesSceneGenerationException() {
+        GeminiSceneGenerator generator = new GeminiSceneGenerator(request -> {
+            throw new GeminiException("Gemini rate limit reached (HTTP 429); try again later");
+        });
+
+        assertThrows(SceneGenerationException.class,
+                () -> generator.generate("Title", List.of("A scene."), "Go", false));
+    }
+
+    @Test
     void testEndingPromptAsksForNoChoices() {
         // When the story must end, the prompt asks for an ending with no choices
         GeminiSceneGenerator generator = new GeminiSceneGenerator("test-key", "model");

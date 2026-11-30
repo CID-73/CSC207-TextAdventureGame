@@ -63,10 +63,11 @@ public class NpcTest {
     public void testEqualsInvalidNpc() {
         Npc npc3 = new Npc("n3", "merchant", "talkative");
         Npc npc4 = new Npc("n4", "merchant", "talkative");
-        Npc npc5 = new Npc(null, "merchant", "talkative");
 
         assertNotEquals(npc3, npc4);
-        assertNotEquals(npc3, npc5);
+        // An NPC is never equal to null or to an object of another type
+        assertNotEquals(npc3, null);
+        assertNotEquals(npc3, "n3");
     }
 
     // Verify toString correctly returns string representation of NPC

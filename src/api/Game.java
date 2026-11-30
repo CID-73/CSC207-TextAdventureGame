@@ -7,6 +7,8 @@
 // + List<ChoiceView> getChoices()
 // + void choose(int choiceIndex)
 // + boolean isOver()
+// + List<NpcView> getNpcs()
+// + String talkTo(int npcIndex, String message)
 package api;
 
 import java.util.List;
@@ -58,4 +60,27 @@ public interface Game {
      * @return true if the player has reached an ending.
      */
     boolean isOver();
+
+    /**
+     * @return the NPCs the player can talk to in the current scene, in display order;
+     *         an empty list if there are none or the game is over.
+     */
+    List<NpcView> getNpcs();
+
+    /**
+     * Says something to one of the NPCs in the current scene and gets their reply.
+     * Talking never moves the player to another scene.
+     *
+     * If the reply can't be produced (e.g. the AI service is unavailable),
+     * NpcUnavailableException is thrown and the message is not remembered,
+     * so the player can simply try again.
+     *
+     * @param npcIndex which NPC to talk to (0 = first NPC in getNpcs())
+     * @param message  what the player says
+     * @return the NPC's reply
+     * @throws NpcUnavailableException  if no reply could be produced right now
+     * @throws IllegalStateException    if the game is already over
+     * @throws IllegalArgumentException if npcIndex is not a valid NPC, or message is empty
+     */
+    String talkTo(int npcIndex, String message);
 }

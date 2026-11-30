@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Test;
 import java.util.List;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.junit.jupiter.api.Assertions.assertTrue;
 
 public class GameStateTest {
     private GameState state;
@@ -62,5 +63,21 @@ public class GameStateTest {
 
         assertEquals("start", state.getCurrentNodeId());
         assertEquals(List.of("start", "plotA", "plotB", "start"), state.getHistory());
+    }
+
+    @Test
+    void testRecordsConversationPerNpc() {
+        // One exchange adds the player's message and the NPC's reply, in that order
+        state.addDialogue("smith", "Hello", "Hmph.");
+
+        List<DialogueLine> conversation = state.getConversation("smith");
+        assertEquals(2, conversation.size());
+        assertEquals(DialogueLine.Speaker.PLAYER, conversation.get(0).getSpeaker());
+        assertEquals("Hello", conversation.get(0).getText());
+        assertEquals(DialogueLine.Speaker.NPC, conversation.get(1).getSpeaker());
+        assertEquals("Hmph.", conversation.get(1).getText());
+
+        // Another NPC has its own (empty) conversation
+        assertTrue(state.getConversation("hermit").isEmpty());
     }
 }
