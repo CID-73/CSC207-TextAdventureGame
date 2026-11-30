@@ -1,16 +1,13 @@
 // GeminiSceneGenerator: a SceneGenerator that asks Gemini to write the next scene
 //
 // GeminiSceneGenerator(implements SceneGenerator)
-// - String apiKey      // read from the GEMINI_API_KEY environment variable
-// - String model
-// - HttpClient client
+// - GeminiApi gemini   // sends the request; shared GeminiClient in the real game
 // + GeneratedScene generate(String storyTitle, List<String> recentScenes,
 //                           String chosenChoice, boolean mustEnd)
 // ~ String buildPrompt(...)
 // ~ static GeneratedScene parseScene(String json)
 package gemini;
 
-import com.google.gson.Gson;
 import com.google.gson.JsonArray;
 import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
@@ -19,12 +16,6 @@ import engine.GeneratedScene;
 import engine.SceneGenerationException;
 import engine.SceneGenerator;
 
-import java.io.IOException;
-import java.net.URI;
-import java.net.http.HttpClient;
-import java.net.http.HttpRequest;
-import java.net.http.HttpResponse;
-import java.time.Duration;
 import java.util.ArrayList;
 import java.util.List;
 
@@ -32,20 +23,16 @@ import java.util.List;
  * Creates new scenes by calling the Gemini API.
  *
  * The API key is never stored in the code: it is read from the
- * GEMINI_API_KEY environment variable.
+ * GEMINI_API_KEY environment variable. Sending the request is done by
+ * GeminiClient, which is shared with GeminiNpcDialogueService.
  */
 public class GeminiSceneGenerator implements SceneGenerator {
 
     // Check which models your API key can use; change this if needed
-    public static final String DEFAULT_MODEL = "gemini-2.5-flash";
-    private static final String URL =
-            "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent";
+    public static final String DEFAULT_MODEL = GeminiClient.DEFAULT_MODEL;
 
     // Attributes
-    private final String apiKey;
-    private final String model;
-    private final HttpClient client;
-    private final Gson gson = new Gson();
+    private final GeminiApi gemini;
 
     /**
      * Uses the default model and reads the key from GEMINI_API_KEY.
@@ -62,20 +49,36 @@ public class GeminiSceneGenerator implements SceneGenerator {
      * @throws SceneGenerationException if apiKey is missing
      */
     public GeminiSceneGenerator(String apiKey, String model) {
+        this(createClient(apiKey, model));
+    }
+
+    /**
+     * @param gemini sends requests to Gemini, e.g. a GeminiClient shared with the NPC dialogue
+     */
+    public GeminiSceneGenerator(GeminiApi gemini) {
+        if (gemini == null) {
+            throw new IllegalArgumentException("Gemini API must not be null");
+        }
+        this.gemini = gemini;
+    }
+
+    private static GeminiClient createClient(String apiKey, String model) {
         if (apiKey == null || apiKey.isBlank()) {
             throw new SceneGenerationException("GEMINI_API_KEY is not set");
         }
-        this.apiKey = apiKey;
-        this.model = model;
-        this.client = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(10)).build();
+        return new GeminiClient(apiKey, model);
     }
 
     @Override
     public GeneratedScene generate(String storyTitle, List<String> recentScenes,
                                    String chosenChoice, boolean mustEnd) {
         String prompt = buildPrompt(storyTitle, recentScenes, chosenChoice, mustEnd);
-        String responseBody = send(prompt);
-        String sceneJson = extractText(responseBody);
+        String sceneJson;
+        try {
+            sceneJson = gemini.generateContent(buildRequest(prompt));
+        } catch (GeminiException e) {
+            throw new SceneGenerationException(e.getMessage(), e);
+        }
         return parseScene(sceneJson);
     }
 
@@ -107,11 +110,11 @@ public class GeminiSceneGenerator implements SceneGenerator {
     }
 
     /**
-     * Sends the prompt to Gemini and returns the raw response body.
+     * Builds the request body that asks Gemini for a JSON reply:
+     * {"contents":[{"parts":[{"text": prompt}]}],
+     *  "generationConfig":{"responseMimeType":"application/json"}}
      */
-    private String send(String prompt) {
-        // Request body: {"contents":[{"parts":[{"text": prompt}]}],
-        //                "generationConfig":{"responseMimeType":"application/json"}}
+    static JsonObject buildRequest(String prompt) {
         JsonObject part = new JsonObject();
         part.addProperty("text", prompt);
         JsonArray parts = new JsonArray();
@@ -125,43 +128,7 @@ public class GeminiSceneGenerator implements SceneGenerator {
         JsonObject body = new JsonObject();
         body.add("contents", contents);
         body.add("generationConfig", config);
-
-        HttpRequest request = HttpRequest.newBuilder()
-                .uri(URI.create(String.format(URL, model)))
-                .timeout(Duration.ofSeconds(30))
-                .header("Content-Type", "application/json")
-                .header("x-goog-api-key", apiKey)
-                .POST(HttpRequest.BodyPublishers.ofString(gson.toJson(body)))
-                .build();
-
-        try {
-            HttpResponse<String> response = client.send(request, HttpResponse.BodyHandlers.ofString());
-            if (response.statusCode() != 200) {
-                throw new SceneGenerationException("Gemini returned an error (HTTP " + response.statusCode() + ")");
-            }
-            return response.body();
-        } catch (IOException e) {
-            throw new SceneGenerationException("Could not reach Gemini", e);
-        } catch (InterruptedException e) {
-            Thread.currentThread().interrupt();
-            throw new SceneGenerationException("The request to Gemini was interrupted", e);
-        }
-    }
-
-    /**
-     * Gets the model's text out of Gemini's response:
-     * candidates[0].content.parts[0].text
-     */
-    private String extractText(String responseBody) {
-        try {
-            JsonObject root = JsonParser.parseString(responseBody).getAsJsonObject();
-            return root.getAsJsonArray("candidates").get(0).getAsJsonObject()
-                    .getAsJsonObject("content")
-                    .getAsJsonArray("parts").get(0).getAsJsonObject()
-                    .get("text").getAsString();
-        } catch (RuntimeException e) {
-            throw new SceneGenerationException("Gemini's response was not in the expected format", e);
-        }
+        return body;
     }
 
     /**

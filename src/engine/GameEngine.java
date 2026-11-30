@@ -5,6 +5,7 @@
 // - GameState state
 // - SceneGenerator generator   // null = no generation
 // - int generatedCount
+// - NpcDialogueService dialogueService   // null = NPCs can't reply
 // + StoryNode getCurrentNode()
 // + String getTitle()
 // + String getPlayerName()
@@ -12,10 +13,14 @@
 // + List<ChoiceView> getChoices()
 // + void choose(int choiceIndex)
 // + boolean isOver()
+// + List<NpcView> getNpcs()
+// + String talkTo(int npcIndex, String message)
 package engine;
 
 import api.ChoiceView;
 import api.Game;
+import api.NpcUnavailableException;
+import api.NpcView;
 
 import java.util.ArrayList;
 import java.util.List;
@@ -36,20 +41,22 @@ public class GameEngine implements Game {
     private final GameState state;
     private final SceneGenerator generator;   // null means: don't generate scenes
     private int generatedCount = 0;
+    // Produces NPC replies; null if NPC dialogue is not available
+    private final NpcDialogueService dialogueService;
 
     /**
-     * Starts a new game at the story's start scene, without scene generation.
+     * Starts a new game at the story's start scene, without scene generation or NPC dialogue.
      * Picking a path that hasn't been written yet throws an IllegalStateException.
      *
      * @param story      the story to play
      * @param playerName the player's name
      */
     public GameEngine(Story story, String playerName) {
-        this(story, playerName, null);
+        this(story, playerName, null, null);
     }
 
     /**
-     * Starts a new game at the story's start scene.
+     * Starts a new game at the story's start scene, without NPC dialogue.
      * When the player picks a path that hasn't been written yet,
      * the generator creates the next scene.
      *
@@ -58,9 +65,24 @@ public class GameEngine implements Game {
      * @param generator  creates missing scenes; null to turn generation off
      */
     public GameEngine(Story story, String playerName, SceneGenerator generator) {
+        this(story, playerName, generator, null);
+    }
+
+    /**
+     * Starts a new game at the story's start scene.
+     *
+     * @param story           the story to play
+     * @param playerName      the player's name
+     * @param generator       creates missing scenes; null to turn generation off
+     * @param dialogueService produces NPC replies (e.g. backed by Gemini);
+     *                        null if NPCs can't reply (talkTo then throws NpcUnavailableException)
+     */
+    public GameEngine(Story story, String playerName,
+                      SceneGenerator generator, NpcDialogueService dialogueService) {
         this.story = story;
         this.state = new GameState(playerName, story.getStartNode().getId());
         this.generator = generator;
+        this.dialogueService = dialogueService;
     }
 
     /**
@@ -215,5 +237,99 @@ public class GameEngine implements Game {
     @Override
     public boolean isOver() {
         return getCurrentNode().isEnding();
+    }
+
+    /**
+     * @return the NPCs in the current scene; an empty list if there are none or the game is over.
+     */
+    @Override
+    public List<NpcView> getNpcs() {
+        List<NpcView> views = new ArrayList<>();
+        if (isOver()) {
+            return views;
+        }
+        for (Npc npc : getCurrentNpcs()) {
+            views.add(new NpcView(npc.getName()));
+        }
+        return views;
+    }
+
+    /**
+     * Sends the player's message to an NPC in the current scene and returns the reply.
+     * The exchange is remembered, so the NPC sees the earlier conversation next time.
+     * If no reply can be produced, nothing is remembered.
+     *
+     * @param npcIndex which NPC to talk to (0 = first NPC in getNpcs())
+     * @param message  what the player says
+     * @return the NPC's reply
+     * @throws NpcUnavailableException  if no reply could be produced right now
+     * @throws IllegalStateException    if the game is already over
+     * @throws IllegalArgumentException if npcIndex is not a valid NPC, or message is empty
+     */
+    @Override
+    public String talkTo(int npcIndex, String message) {
+        if (isOver()) {
+            throw new IllegalStateException("The game is over; no one is left to talk to");
+        }
+
+        List<Npc> npcs = getCurrentNpcs();
+        if (npcIndex < 0 || npcIndex >= npcs.size()) {
+            throw new IllegalArgumentException("Invalid NPC: " + npcIndex);
+        }
+        if (message == null || message.isBlank()) {
+            throw new IllegalArgumentException("Message must not be empty");
+        }
+
+        Npc npc = npcs.get(npcIndex);
+        String playerMessage = message.trim();
+        if (dialogueService == null) {
+            throw new NpcUnavailableException("No dialogue service is configured", null);
+        }
+
+        String reply;
+        try {
+            reply = dialogueService.reply(npc, getDescription(),
+                    state.getConversation(npc.getId()), playerMessage);
+        } catch (DialogueException e) {
+            // The service failed (no network, bad response, ...). Don't remember this message,
+            // so the player can try again as if it was never sent.
+            throw new NpcUnavailableException(e.getMessage(), e);
+        }
+        if (reply == null || reply.isBlank()) {
+            throw new NpcUnavailableException(npc.getName() + " gave an empty reply", null);
+        }
+
+        reply = reply.trim();
+        state.addDialogue(npc.getId(), playerMessage, reply);
+        return reply;
+    }
+
+    /**
+     * @return the conversation so far with the NPC at npcIndex in the current scene, oldest first.
+     * @throws IllegalArgumentException if npcIndex is not a valid NPC
+     */
+    public List<DialogueLine> getConversation(int npcIndex) {
+        List<Npc> npcs = getCurrentNpcs();
+        if (npcIndex < 0 || npcIndex >= npcs.size()) {
+            throw new IllegalArgumentException("Invalid NPC: " + npcIndex);
+        }
+        return state.getConversation(npcs.get(npcIndex).getId());
+    }
+
+    /**
+     * Looks up the NPCs listed by the current scene.
+     *
+     * @throws IllegalStateException if the scene lists an NPC ID that isn't in the story
+     */
+    private List<Npc> getCurrentNpcs() {
+        List<Npc> npcs = new ArrayList<>();
+        for (String npcId : getCurrentNode().getNpcIds()) {
+            Npc npc = story.getNpc(npcId);
+            if (npc == null) {
+                throw new IllegalStateException("NPC not found in story: " + npcId);
+            }
+            npcs.add(npc);
+        }
+        return npcs;
     }
 }
