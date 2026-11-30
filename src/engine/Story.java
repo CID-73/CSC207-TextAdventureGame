@@ -87,6 +87,7 @@ public class Story {
         return Optional.ofNullable(npcs.get(npcId));
     }
 
+
     /**
      * Adds a new scene to the story, e.g. one that was just generated.
      *

@@ -180,6 +180,7 @@ public class StoryTest {
                 () -> new Story("Fantanstic Adventure", "start", invalidNodes, npcs));
     }
 
+
     @Test
     void testAddNodeCanBeFound() {
         // A node added with addNode should be found by its ID
