@@ -1,0 +1,217 @@
+package gui;
+
+import javax.swing.*;
+import javax.swing.text.DefaultCaret;
+import java.awt.*;
+import java.awt.event.ActionEvent;
+import java.awt.event.WindowAdapter;
+import java.awt.event.WindowEvent;
+import java.beans.PropertyChangeEvent;
+import java.beans.PropertyChangeListener;
+import java.util.List;
+
+public class DialogueWindow extends JDialog implements PropertyChangeListener {
+
+    private final DialogueViewModel viewModel;
+    private final DialogueController controller;
+
+    private final JTextArea transcriptArea;
+    private final JScrollPane transcriptScrollPane;
+    private final JTextField inputField;
+    private final JButton sendButton;
+    private final JButton leaveButton;
+    private final JLabel statusLabel;
+
+    private int lastTranscriptSize = 0;
+
+    /**
+     * Constructs dialogue window bound to view model and controller.
+     * @param owner      parent frame owns this dialogue
+     * @param viewModel  observable dialogue state model
+     * @param controller controller sending messages and closing dialogue
+     */
+    public DialogueWindow(JFrame owner,
+                          DialogueViewModel viewModel,
+                          DialogueController controller) {
+        // Modeless (false) so the main window isn't locked while open
+        super(owner, "Dialogue", false);
+        this.viewModel = viewModel;
+        this.controller = controller;
+
+        // Do not hide or dispose when user clicks the window 'X' button
+        setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
+        setSize(600, 450);
+        setMinimumSize(new Dimension(450, 320));
+        setLocationRelativeTo(owner);
+
+        // Read-only text area shows NPC conversation transcript
+        transcriptArea = new JTextArea();
+        transcriptArea.setEditable(false);
+        transcriptArea.setLineWrap(true);
+        transcriptArea.setWrapStyleWord(true);
+        // Manage text insertion point, keeps caret tracking new text updates so view stays scrolled toward latest message
+        DefaultCaret caret = (DefaultCaret) transcriptArea.getCaret();
+        caret.setUpdatePolicy(DefaultCaret.ALWAYS_UPDATE);
+
+        transcriptScrollPane = new JScrollPane(transcriptArea);
+        // Show vertical scrollbar only when dialogue lines exceed the visible height
+        transcriptScrollPane.setVerticalScrollBarPolicy(ScrollPaneConstants.VERTICAL_SCROLLBAR_AS_NEEDED);
+
+        inputField = new JTextField();
+        sendButton = new JButton("Send");
+        leaveButton = new JButton("Leave");
+        // Keep a single space so that status label preserves its vertical row height
+        statusLabel = new JLabel(" ");
+
+        JPanel inputRow = new JPanel(new BorderLayout(8, 0));
+        inputRow.add(inputField, BorderLayout.CENTER);
+
+        JPanel buttonPanel = new JPanel(new FlowLayout(FlowLayout.RIGHT, 8, 0));
+        buttonPanel.add(sendButton);
+        buttonPanel.add(leaveButton);
+        inputRow.add(buttonPanel, BorderLayout.EAST);
+
+        JPanel bottomPanel = new JPanel(new BorderLayout(0, 4));
+        bottomPanel.setBorder(BorderFactory.createEmptyBorder(6, 8, 8, 8));
+        bottomPanel.add(inputRow, BorderLayout.CENTER);
+        bottomPanel.add(statusLabel, BorderLayout.SOUTH);
+
+        JPanel contentPane = new JPanel(new BorderLayout(0, 4));
+        contentPane.add(transcriptScrollPane, BorderLayout.CENTER);
+        contentPane.add(bottomPanel, BorderLayout.SOUTH);
+        setContentPane(contentPane);
+
+        Events();
+
+        if (this.viewModel != null) {
+            this.viewModel.addPropertyChangeListener(this);
+        }
+        refreshFromViewModel();
+    }
+
+    private void Events() {
+        // Pressing Enter in inputField sends message
+        inputField.addActionListener(new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                submitMessage();
+            }
+        });
+
+        // Pressing sendButton also sends message
+        sendButton.addActionListener(new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                submitMessage();
+            }
+        });
+
+        // Pressing leaveButton closes the dialogue
+        leaveButton.addActionListener(new AbstractAction() {
+            @Override
+            public void actionPerformed(ActionEvent e) {
+                closeDialogue();
+            }
+        });
+
+        // Closing with window 'X' button calls controller.close()
+        addWindowListener(new WindowAdapter() {
+            @Override
+            public void windowClosing(WindowEvent e) {
+                closeDialogue();
+            }
+        });
+    }
+
+    private void submitMessage() {
+        if (controller == null) {
+            return;
+        }
+        String text = inputField.getText();
+        if (text == null || text.trim().isEmpty()) {
+            return;
+        }
+        controller.send(text.trim());
+    }
+
+    private void closeDialogue() {
+        if (controller != null) {
+            controller.close();
+        }
+    }
+
+    // Receives messages from DialogueViewModel, UI updates run on swing's event dispatch thread
+    @Override
+    public void propertyChange(PropertyChangeEvent evt) {
+        if (SwingUtilities.isEventDispatchThread()) {
+            refreshFromViewModel();
+        } else {
+            SwingUtilities.invokeLater(new Runnable() {
+                @Override
+                public void run() {
+                    refreshFromViewModel();
+                }
+            });
+        }
+    }
+
+    private void refreshFromViewModel() {
+        if (viewModel == null) {
+            return;
+        }
+
+        String npcName = viewModel.getNpcName();
+        String displayNpc;
+        if (npcName == null || npcName.isBlank()) {
+            displayNpc = "NPC";
+        } else {
+            displayNpc = npcName;
+        }
+        setTitle("Dialogue - " + displayNpc);
+
+        List<String> lines = viewModel.getTranscript();
+        List<String> safeLines;
+        if (lines == null) {
+            safeLines = List.of();
+        } else {
+            safeLines = lines;
+        }
+        // Write transcript into transcriptArea in different new lines
+        transcriptArea.setText(String.join("\n", safeLines));
+
+        // Clear input field only when new lines have been appended to transcript
+        if (safeLines.size() > lastTranscriptSize) {
+            inputField.setText("");
+        }
+        lastTranscriptSize = safeLines.size();
+
+        boolean waiting = viewModel.isWaiting();
+        // Disable input text field and send button while waiting (true) for NPC's reply
+        inputField.setEnabled(!waiting);
+        sendButton.setEnabled(!waiting);
+
+        String error = viewModel.getError();
+        if (waiting) {
+            statusLabel.setText(displayNpc + " is thinking…");
+        } else if (error != null && !error.isBlank()) {
+            statusLabel.setText(error);
+        } else {
+            statusLabel.setText(" ");
+        }
+
+        // Schedule caret movement at end of swing's event dispatch thread
+        // so scrolling happens after text layout updates
+        SwingUtilities.invokeLater(new Runnable() {
+            @Override
+            public void run() {
+                transcriptArea.setCaretPosition(transcriptArea.getDocument().getLength());
+            }
+        });
+
+        boolean shouldBeOpen = viewModel.isOpen();
+        // Call setVisible when visibility actually changes
+        if (isVisible() != shouldBeOpen) {
+            setVisible(shouldBeOpen);
+        }
+    }
+}
