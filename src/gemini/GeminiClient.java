@@ -31,7 +31,7 @@ import java.time.Duration;
 public class GeminiClient implements GeminiApi {
 
     /** Model used when GEMINI_MODEL is not set. Check Google AI Studio for the models your key can use. */
-    public static final String DEFAULT_MODEL = "gemini-2.5-flash";
+    public static final String DEFAULT_MODEL = "gemini-3.1-flash-lite";
 
     private static final String ENDPOINT =
             "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent";
@@ -43,7 +43,7 @@ public class GeminiClient implements GeminiApi {
 
     /**
      * @param apiKey the Gemini API key
-     * @param model  the model name, e.g. "gemini-2.5-flash"
+     * @param model  the model name, e.g. "gemini-3.1-flash-lite"
      */
     public GeminiClient(String apiKey, String model) {
         if (apiKey == null || apiKey.isBlank()) {
@@ -65,7 +65,17 @@ public class GeminiClient implements GeminiApi {
      * @return a client, or null if GEMINI_API_KEY is not set
      */
     public static GeminiClient fromEnvironment() {
-        String key = System.getenv("GEMINI_API_KEY");
+        return fromKey(System.getenv("GEMINI_API_KEY"));
+    }
+
+    /**
+     * Creates a client for the given key (e.g. one the player typed in the GUI).
+     * The model still comes from GEMINI_MODEL, or DEFAULT_MODEL if that is not set.
+     *
+     * @param key the Gemini API key
+     * @return a client, or null if key is null or blank
+     */
+    public static GeminiClient fromKey(String key) {
         if (key == null || key.isBlank()) {
             return null;
         }

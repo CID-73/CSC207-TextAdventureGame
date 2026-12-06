@@ -24,6 +24,9 @@ public class ScenePanel extends JPanel implements PropertyChangeListener {
 
     private final List<JButton> actionButton = new ArrayList<>();
 
+    /** Size in pixels of the portrait on each "Talk to" button. */
+    public static final int NPC_ICON_SIZE = 40;
+
     /**
      * Constructs scene panel bound to view model and controller.
      * @param vm                 view model of the game
@@ -71,10 +74,16 @@ public class ScenePanel extends JPanel implements PropertyChangeListener {
         choicesPanel.setLayout(new BoxLayout(choicesPanel, BoxLayout.Y_AXIS));
         npcsPanel.setLayout(new FlowLayout(FlowLayout.LEFT, 8, 4));
 
+        // BoxLayout lines children up by alignmentX; everything uses LEFT so the buttons start at the same edge
+        choicesPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+        npcsPanel.setAlignmentX(Component.LEFT_ALIGNMENT);
+
         JPanel actionContainer = new JPanel();
         actionContainer.setLayout(new BoxLayout(actionContainer, BoxLayout.Y_AXIS));
         actionContainer.add(choicesPanel);
-        actionContainer.add(Box.createVerticalStrut(6));
+        JComponent gap = (JComponent) Box.createVerticalStrut(6);
+        gap.setAlignmentX(Component.LEFT_ALIGNMENT);
+        actionContainer.add(gap);
         actionContainer.add(npcsPanel);
 
         JPanel center = new JPanel(new BorderLayout(0, 8));
@@ -186,7 +195,10 @@ public class ScenePanel extends JPanel implements PropertyChangeListener {
             button.addActionListener(e -> gameController.choose(index));
 
             if (i > 0) {
-                choicesPanel.add(Box.createVerticalStrut(4));
+                // A strut is centred by default, which would push the buttons off the left edge
+                JComponent gap = (JComponent) Box.createVerticalStrut(4);
+                gap.setAlignmentX(Component.LEFT_ALIGNMENT);
+                choicesPanel.add(gap);
             }
             choicesPanel.add(button);
             actionButton.add(button);
@@ -206,6 +218,8 @@ public class ScenePanel extends JPanel implements PropertyChangeListener {
             }
 
             JButton button = new JButton("Talk to " + name);
+            // Small portrait next to the text, if this NPC has one
+            button.setIcon(Portraits.icon(name, NPC_ICON_SIZE));
             button.setEnabled(enabled);
             button.addActionListener(e -> dialogueController.open(index));
 

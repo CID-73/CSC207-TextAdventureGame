@@ -21,6 +21,11 @@ public class DialogueWindow extends JDialog implements PropertyChangeListener {
     private final JButton sendButton;
     private final JButton leaveButton;
     private final JLabel statusLabel;
+    // NPC picture and name on the left; hidden when the NPC has no picture
+    private final JLabel portraitLabel;
+
+    /** Width and height of the portrait in pixels. */
+    public static final int PORTRAIT_SIZE = 180;
 
     private int lastTranscriptSize = 0;
 
@@ -40,8 +45,8 @@ public class DialogueWindow extends JDialog implements PropertyChangeListener {
 
         // Do not hide or dispose when user clicks the window 'X' button
         setDefaultCloseOperation(JDialog.DO_NOTHING_ON_CLOSE);
-        setSize(600, 450);
-        setMinimumSize(new Dimension(450, 320));
+        setSize(760, 450);
+        setMinimumSize(new Dimension(600, 320));
         setLocationRelativeTo(owner);
 
         // Read-only text area shows NPC conversation transcript
@@ -76,7 +81,16 @@ public class DialogueWindow extends JDialog implements PropertyChangeListener {
         bottomPanel.add(inputRow, BorderLayout.CENTER);
         bottomPanel.add(statusLabel, BorderLayout.SOUTH);
 
+        // Picture above the name, both centred
+        portraitLabel = new JLabel();
+        portraitLabel.setHorizontalTextPosition(SwingConstants.CENTER);
+        portraitLabel.setVerticalTextPosition(SwingConstants.BOTTOM);
+        portraitLabel.setVerticalAlignment(SwingConstants.TOP);
+        portraitLabel.setFont(portraitLabel.getFont().deriveFont(Font.BOLD));
+        portraitLabel.setBorder(BorderFactory.createEmptyBorder(8, 8, 8, 4));
+
         JPanel contentPane = new JPanel(new BorderLayout(0, 4));
+        contentPane.add(portraitLabel, BorderLayout.WEST);
         contentPane.add(transcriptScrollPane, BorderLayout.CENTER);
         contentPane.add(bottomPanel, BorderLayout.SOUTH);
         setContentPane(contentPane);
@@ -168,6 +182,11 @@ public class DialogueWindow extends JDialog implements PropertyChangeListener {
             displayNpc = npcName;
         }
         setTitle("Dialogue - " + displayNpc);
+
+        ImageIcon portrait = Portraits.icon(npcName, PORTRAIT_SIZE);
+        portraitLabel.setIcon(portrait);
+        portraitLabel.setText(portrait == null ? null : displayNpc);
+        portraitLabel.setVisible(portrait != null);
 
         List<String> lines = viewModel.getTranscript();
         List<String> safeLines;

@@ -66,7 +66,12 @@ public class EndPanelTest {
         vm.fireChanged();
         assertEquals("Reach the ending.", endingArea.getText());
 
+        // While loading, Play again is disabled
         vm.setLoading(true);
+        vm.fireChanged();
+        assertFalse(playAgainButton.isEnabled());
+
+        vm.setLoading(false);
         vm.fireChanged();
         assertTrue(playAgainButton.isEnabled());
 
