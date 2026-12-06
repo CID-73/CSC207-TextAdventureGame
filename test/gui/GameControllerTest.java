@@ -171,4 +171,26 @@ public class GameControllerTest {
         assertEquals("Sam", viewModel.getPlayerName());
         assertEquals("The first scene.", viewModel.getDescription());
     }
+
+    @Test
+    void testChooseRefusedWhileDialogueOpen() {
+        // While talking to an NPC the scene must not change, or the next message goes to the wrong NPC
+        boolean[] dialogueOpen = {true};
+        controller.setDialogueOpen(() -> dialogueOpen[0]);
+        controller.start("Sam");
+
+        controller.choose(0);
+
+        assertEquals(0, fakeGame.chooseCalls);
+        assertEquals("The first scene.", viewModel.getDescription());
+        assertEquals(GameController.DIALOGUE_OPEN_MESSAGE, viewModel.getError());
+        assertFalse(viewModel.isLoading());
+
+        // After leaving the conversation, the same choice works
+        dialogueOpen[0] = false;
+        controller.choose(0);
+
+        assertEquals("The second scene.", viewModel.getDescription());
+        assertNull(viewModel.getError());
+    }
 }

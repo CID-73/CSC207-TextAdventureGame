@@ -18,6 +18,7 @@ import api.NpcView;
 
 import java.util.ArrayList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.Function;
 
 /**
@@ -43,6 +44,11 @@ public class GameController {
     private final TaskRunner runner;
     // The running game; null before start() and after restart()
     private Game game;
+    // Tells whether a conversation with an NPC is open; choose() is refused while it is
+    private BooleanSupplier dialogueOpen = () -> false;
+
+    /** Shown when the player picks a choice while still talking to an NPC. */
+    public static final String DIALOGUE_OPEN_MESSAGE = "Leave the conversation before moving on.";
 
     /**
      * @param gameFactory given the player's name, creates a new game.
@@ -55,6 +61,17 @@ public class GameController {
         this.gameFactory = gameFactory;
         this.viewModel = viewModel;
         this.runner = runner;
+    }
+
+    /**
+     * Lets choose() check whether the player is still talking to an NPC.
+     * Without this, the scene could change while the dialogue window is open,
+     * and the next message would go to an NPC in the new scene.
+     *
+     * @param dialogueOpen returns true while a conversation is open; usually dialogueViewModel::isOpen
+     */
+    public void setDialogueOpen(BooleanSupplier dialogueOpen) {
+        this.dialogueOpen = dialogueOpen;
     }
 
     /**
@@ -96,6 +113,12 @@ public class GameController {
      */
     public void choose(int choiceIndex) {
         if (game == null || viewModel.isLoading()) {
+            return;
+        }
+        if (dialogueOpen.getAsBoolean()) {
+            // The NPC belongs to this scene, so the conversation must end before the player moves
+            viewModel.setError(DIALOGUE_OPEN_MESSAGE);
+            viewModel.fireChanged();
             return;
         }
         viewModel.setLoading(true);

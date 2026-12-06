@@ -45,7 +45,7 @@ public class GeminiSceneGenerator implements SceneGenerator {
 
     /**
      * @param apiKey the Gemini API key
-     * @param model  the Gemini model name, e.g. "gemini-2.5-flash"
+     * @param model  the Gemini model name, e.g. "gemini-3.1-flash-lite"
      * @throws SceneGenerationException if apiKey is missing
      */
     public GeminiSceneGenerator(String apiKey, String model) {

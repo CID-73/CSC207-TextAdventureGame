@@ -39,7 +39,7 @@ public class GameWindowTest {
         // Starting game and CARD_SCENE is show when notified by fireChanged().
         viewModel.setStarted(true);
         viewModel.setOver(false);
-        viewModel.fireChanged();
+        fireAndWait();
 
         assertFalse(startPanel.isVisible());
         assertTrue(scenePanel.isVisible());
@@ -51,7 +51,7 @@ public class GameWindowTest {
         // When reaching an ending, shows CARD_END.
         viewModel.setStarted(true);
         viewModel.setOver(true);
-        viewModel.fireChanged();
+        fireAndWait();
 
         assertFalse(startPanel.isVisible());
         assertFalse(scenePanel.isVisible());
@@ -62,12 +62,12 @@ public class GameWindowTest {
     void testRestartedToStartPanel() {
         // Restart the game from ending state, restarting will lead to CARD_START shown up.
         viewModel.setOver(true);
-        viewModel.fireChanged();
+        fireAndWait();
         assertTrue(endPanel.isVisible());
 
         viewModel.setOver(false);
         viewModel.setStarted(false);
-        viewModel.fireChanged();
+        fireAndWait();
 
         assertTrue(startPanel.isVisible());
         assertFalse(scenePanel.isVisible());
@@ -80,5 +80,19 @@ public class GameWindowTest {
         assertEquals("START", GameWindow.CARD_START);
         assertEquals("SCENE", GameWindow.CARD_SCENE);
         assertEquals("END", GameWindow.CARD_END);
+    }
+
+    /**
+     * Fires the change, then waits until the Swing UI thread has handled it.
+     * Tests run off the UI thread, so GameWindow switches screens with invokeLater;
+     * without waiting, the asserts would run before the switch.
+     */
+    private void fireAndWait() {
+        viewModel.fireChanged();
+        try {
+            SwingUtilities.invokeAndWait(() -> { });
+        } catch (Exception e) {
+            throw new AssertionError("Swing UI thread failed", e);
+        }
     }
 }

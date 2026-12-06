@@ -33,6 +33,12 @@
     <!-- Keep the existing folder layout: code in src/, tests in test/ -->
     <sourceDirectory>src</sourceDirectory>
     <testSourceDirectory>test</testSourceDirectory>
+    <!-- Images and other non-code files (e.g. resources/portraits/old_blacksmith.png) -->
+    <resources>
+      <resource>
+        <directory>resources</directory>
+      </resource>
+    </resources>
     <plugins>
       <plugin>
         <groupId>org.apache.maven.plugins</groupId>
