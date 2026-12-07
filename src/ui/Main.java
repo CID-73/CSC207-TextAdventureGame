@@ -6,8 +6,20 @@ import app.AppSetup;
 
 import java.util.Scanner;
 
-public class Main {
+/**
+ * Starts the console version of the game.
+ */
+public final class Main {
 
+    private Main() {
+        // only static methods
+    }
+
+    /**
+     * Asks for the player's name, then plays the game in the console.
+     *
+     * @param args not used
+     */
     public static void main(String[] args) {
         Scanner in = new Scanner(System.in);
 

@@ -10,6 +10,8 @@
 // - boolean over
 // - boolean loading
 // - String error
+// - String message
+// - boolean canContinue
 // + void addPropertyChangeListener(PropertyChangeListener listener)
 // + void removePropertyChangeListener(PropertyChangeListener listener)
 // + void fireChanged()
@@ -56,6 +58,10 @@ public class GameViewModel {
     private boolean loading = false;
     // Message to show in the status bar, or null if there is no error
     private String error = null;
+    // Information to show in the status bar (e.g. "Game saved."), or null; an error is shown instead if there is one
+    private String message = null;
+    // true: there is a saved game, so the start screen offers "Continue"
+    private boolean canContinue = false;
 
     /**
      * @param listener called after every fireChanged(); the event's new value is this view model
@@ -158,5 +164,24 @@ public class GameViewModel {
 
     public void setError(String error) {
         this.error = error;
+    }
+
+    /**
+     * @return the information message to show, or null if there is none
+     */
+    public String getMessage() {
+        return message;
+    }
+
+    public void setMessage(String message) {
+        this.message = message;
+    }
+
+    public boolean isCanContinue() {
+        return canContinue;
+    }
+
+    public void setCanContinue(boolean canContinue) {
+        this.canContinue = canContinue;
     }
 }

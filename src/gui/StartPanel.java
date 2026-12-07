@@ -1,7 +1,16 @@
 package gui;
 
-import javax.swing.*;
-import java.awt.*;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JTextField;
+import javax.swing.SwingUtilities;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Font;
 import java.awt.event.ActionEvent;
 import java.awt.event.ActionListener;
 
@@ -21,6 +30,10 @@ public class StartPanel extends JPanel {
     private final JLabel aiNote = new JLabel();
     // Only shown when an action for it is given
     private final JButton apiKeyButton = new JButton("Change API key");
+    // Shown only when there is a saved game
+    private final JButton continueButton = new JButton("Continue saved game");
+    // Errors from this screen, e.g. a damaged save file; a space keeps the line's height
+    private final JLabel errorLabel = new JLabel(" ");
 
     /**
      * Constructs start panel with player name input field, start button, optional notice when AI disabled.
@@ -38,6 +51,20 @@ public class StartPanel extends JPanel {
      * @param onChangeApiKey called when the player clicks "Change API key"; null hides the button
      */
     public StartPanel(GameController gameController, boolean hasGemini, Runnable onChangeApiKey) {
+        this(gameController, hasGemini, onChangeApiKey, null, null);
+    }
+
+    /**
+     * The full start screen: also offers "Continue saved game" when there is a saved game,
+     * and shows errors (e.g. a damaged save file) from the view model.
+     * @param gameController     controller handles starting game
+     * @param hasGemini          whether Gemini is enabled
+     * @param onChangeApiKey     called when the player clicks "Change API key"; null hides the button
+     * @param viewModel          the main window's state; null means no error line and no Continue button
+     * @param saveLoadController continues the saved game; null hides the Continue button
+     */
+    public StartPanel(GameController gameController, boolean hasGemini, Runnable onChangeApiKey,
+                      GameViewModel viewModel, SaveLoadController saveLoadController) {
         this.gameController = gameController;
         setLayout(new BoxLayout(this, BoxLayout.Y_AXIS));
 
@@ -71,6 +98,17 @@ public class StartPanel extends JPanel {
         add(Box.createVerticalStrut(10));
         addCentered(startButton);
 
+        // Continue is only shown while there is a saved game
+        continueButton.setVisible(false);
+        if (saveLoadController != null) {
+            continueButton.addActionListener(e -> saveLoadController.continueGame());
+            add(Box.createVerticalStrut(6));
+            addCentered(continueButton);
+        }
+        errorLabel.setForeground(Color.RED);
+        add(Box.createVerticalStrut(6));
+        addCentered(errorLabel);
+
         // Grey note when Gemini is off, green when it is on
         add(Box.createVerticalStrut(12));
         addCentered(aiNote);
@@ -82,6 +120,27 @@ public class StartPanel extends JPanel {
             addCentered(apiKeyButton);
         }
         add(Box.createVerticalGlue());
+
+        if (viewModel != null) {
+            viewModel.addPropertyChangeListener(e -> {
+                if (SwingUtilities.isEventDispatchThread()) {
+                    refresh(viewModel);
+                } else {
+                    SwingUtilities.invokeLater(() -> refresh(viewModel));
+                }
+            });
+            refresh(viewModel);
+        }
+    }
+
+    // Shows the Continue button when there is a saved game, and errors that happen on this screen
+    private void refresh(GameViewModel viewModel) {
+        continueButton.setVisible(viewModel.isCanContinue() && continueButton.getActionListeners().length > 0);
+        continueButton.setEnabled(!viewModel.isLoading());
+        String error = viewModel.isStarted() ? null : viewModel.getError();
+        errorLabel.setText(error == null || error.isBlank() ? " " : error);
+        revalidate();
+        repaint();
     }
 
     /**

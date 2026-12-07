@@ -49,8 +49,12 @@ public class Npc {
     // Two NPCs are considered the same entity if they shared the same story-level ID.
     @Override
     public boolean equals(Object o) {
-        if (this == o) return true;
-        if (!(o instanceof Npc)) return false;
+        if (this == o) {
+            return true;
+        }
+        if (!(o instanceof Npc)) {
+            return false;
+        }
         Npc npc = (Npc) o;
         return this.id.equals(npc.id);
     }
@@ -63,10 +67,6 @@ public class Npc {
     // Return a string representation of this NPC.
     @Override
     public String toString() {
-        return "Npc{" +
-                "id='" + id + '\'' +
-                ", name=" + name + '\'' +
-                ", persona=" + persona + '\'' +
-                "}";
+        return "Npc{id='" + id + "', name='" + name + "', persona='" + persona + "'}";
     }
 }

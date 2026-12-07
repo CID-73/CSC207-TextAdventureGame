@@ -21,6 +21,9 @@ import java.util.List;
  */
 public class GeminiNpcDialogueService implements NpcDialogueService {
 
+    // How creative the replies are (0 = always the same, 2 = very random); a little high so NPCs feel alive
+    private static final double TEMPERATURE = 0.9;
+
     // Attributes
     private final GeminiApi gemini;
 
@@ -62,7 +65,7 @@ public class GeminiNpcDialogueService implements NpcDialogueService {
         request.add("contents", contents);
 
         JsonObject generationConfig = new JsonObject();
-        generationConfig.addProperty("temperature", 0.9);
+        generationConfig.addProperty("temperature", TEMPERATURE);
         request.add("generationConfig", generationConfig);
         return request;
     }

@@ -1,8 +1,24 @@
 package gui;
 
-import javax.swing.*;
+import javax.swing.AbstractAction;
+import javax.swing.BorderFactory;
+import javax.swing.ImageIcon;
+import javax.swing.JButton;
+import javax.swing.JDialog;
+import javax.swing.JFrame;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.JTextField;
+import javax.swing.ScrollPaneConstants;
+import javax.swing.SwingConstants;
+import javax.swing.SwingUtilities;
+import java.awt.BorderLayout;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
 import javax.swing.text.DefaultCaret;
-import java.awt.*;
 import java.awt.event.ActionEvent;
 import java.awt.event.WindowAdapter;
 import java.awt.event.WindowEvent;
@@ -10,6 +26,10 @@ import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.List;
 
+/**
+ * The window for talking to one NPC: the conversation so far, a box to type in, and Send / Leave buttons.
+ * It shows and hides itself when DialogueViewModel.isOpen() changes.
+ */
 public class DialogueWindow extends JDialog implements PropertyChangeListener {
 
     private final DialogueViewModel viewModel;
@@ -54,7 +74,7 @@ public class DialogueWindow extends JDialog implements PropertyChangeListener {
         transcriptArea.setEditable(false);
         transcriptArea.setLineWrap(true);
         transcriptArea.setWrapStyleWord(true);
-        // Manage text insertion point, keeps caret tracking new text updates so view stays scrolled toward latest message
+        // Manage text insertion point: the caret follows new text, so the view stays scrolled to the latest message
         DefaultCaret caret = (DefaultCaret) transcriptArea.getCaret();
         caret.setUpdatePolicy(DefaultCaret.ALWAYS_UPDATE);
 
@@ -95,7 +115,7 @@ public class DialogueWindow extends JDialog implements PropertyChangeListener {
         contentPane.add(bottomPanel, BorderLayout.SOUTH);
         setContentPane(contentPane);
 
-        Events();
+        registerEvents();
 
         if (this.viewModel != null) {
             this.viewModel.addPropertyChangeListener(this);
@@ -103,7 +123,7 @@ public class DialogueWindow extends JDialog implements PropertyChangeListener {
         refreshFromViewModel();
     }
 
-    private void Events() {
+    private void registerEvents() {
         // Pressing Enter in inputField sends message
         inputField.addActionListener(new AbstractAction() {
             @Override
