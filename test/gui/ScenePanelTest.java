@@ -1,6 +1,5 @@
 package gui;
 
-import org.junit.jupiter.api.BeforeAll;
 import org.junit.jupiter.api.Test;
 
 import javax.swing.*;
@@ -14,12 +13,6 @@ import java.util.concurrent.atomic.AtomicInteger;
 import static org.junit.jupiter.api.Assertions.*;
 
 public class ScenePanelTest {
-
-    // UI tests without a display of swing execution.
-    @BeforeAll
-    static void enableHeadless() {
-        System.setProperty("java.awt.headless", "true");
-    }
 
     // Verify null view model or controller are rejected.
     @Test
