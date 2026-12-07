@@ -31,10 +31,25 @@ public class StoryNode {
     // IDs of NPCs that appear in this scene (matched against NPCS defined in the Story)
     private final List<String> npcIds;
 
-    // Constructor
+    /**
+     * Creates a scene without NPCs.
+     *
+     * @param id          the scene's ID
+     * @param description what the player reads
+     * @param choices     the options; empty for an ending
+     */
     public StoryNode(String id, String description, List<Choice> choices) {
         this(id, description, choices, Collections.emptyList());
     }
+
+    /**
+     * Creates a scene with NPCs.
+     *
+     * @param id          the scene's ID
+     * @param description what the player reads
+     * @param choices     the options; empty for an ending
+     * @param npcIds      the IDs of the NPCs in this scene (defined in the Story); null means none
+     */
     public StoryNode(String id, String description,
                      List<Choice> choices, List<String> npcIds) {
         this.id = id;

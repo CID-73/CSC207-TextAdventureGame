@@ -1,14 +1,32 @@
 package gui;
 
-import javax.swing.*;
+import javax.swing.Box;
+import javax.swing.BoxLayout;
+import javax.swing.JButton;
+import javax.swing.JComponent;
+import javax.swing.JLabel;
+import javax.swing.JPanel;
+import javax.swing.JScrollPane;
+import javax.swing.JTextArea;
+import javax.swing.SwingUtilities;
+import javax.swing.UIManager;
+import java.awt.BorderLayout;
+import java.awt.Color;
+import java.awt.Component;
+import java.awt.Dimension;
+import java.awt.FlowLayout;
+import java.awt.Font;
 import javax.swing.border.EmptyBorder;
-import java.awt.*;
 import java.beans.PropertyChangeEvent;
 import java.beans.PropertyChangeListener;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
+/**
+ * The main game screen: the scene's title and description, one button per choice,
+ * a "Talk to" button per NPC, a status bar, and the Save button.
+ */
 public class ScenePanel extends JPanel implements PropertyChangeListener {
 
     private final GameViewModel vm;
@@ -21,6 +39,10 @@ public class ScenePanel extends JPanel implements PropertyChangeListener {
     private final JPanel choicesPanel = new JPanel();
     private final JPanel npcsPanel = new JPanel();
     private final JLabel statusLabel = new JLabel(" ");
+    private final JButton saveButton = new JButton("Save game");
+
+    /** Colour of information messages such as "Game saved." in the status bar. */
+    public static final Color MESSAGE_COLOR = new Color(0, 120, 0);
 
     private final List<JButton> actionButton = new ArrayList<>();
 
@@ -36,9 +58,29 @@ public class ScenePanel extends JPanel implements PropertyChangeListener {
     public ScenePanel(GameViewModel vm,
                       GameController gameController,
                       DialogueController dialogueController) {
+        this(vm, gameController, dialogueController, null);
+    }
+
+    /**
+     * Like ScenePanel(vm, gameController, dialogueController), plus a "Save game" button.
+     * @param vm                 view model of the game
+     * @param gameController     controller of the game
+     * @param dialogueController controller of the dialogue
+     * @param saveLoadController controller for saving; null hides the Save button
+     */
+    public ScenePanel(GameViewModel vm,
+                      GameController gameController,
+                      DialogueController dialogueController,
+                      SaveLoadController saveLoadController) {
         this.vm = Objects.requireNonNull(vm, "vm must not be null");
         this.gameController = Objects.requireNonNull(gameController, "gameController must not be null");
-        this.dialogueController = Objects.requireNonNull(dialogueController, "dialogueController must not be null");
+        this.dialogueController = Objects.requireNonNull(dialogueController,
+                "dialogueController must not be null");
+        if (saveLoadController != null) {
+            saveButton.addActionListener(e -> saveLoadController.save());
+        } else {
+            saveButton.setVisible(false);
+        }
 
         setLayout(new BorderLayout(0, 10));
         setBorder(new EmptyBorder(12, 12, 12, 12));
@@ -96,6 +138,7 @@ public class ScenePanel extends JPanel implements PropertyChangeListener {
     private JPanel buildFooterPanel() {
         JPanel footer = new JPanel(new BorderLayout());
         footer.add(statusLabel, BorderLayout.WEST);
+        footer.add(saveButton, BorderLayout.EAST);
         return footer;
     }
 
@@ -167,7 +210,8 @@ public class ScenePanel extends JPanel implements PropertyChangeListener {
         }
 
         rebuildActionButton(choices, npcNames, loading);
-        updateStatusBar(loading, error);
+        saveButton.setEnabled(!loading);
+        updateStatusBar(loading, error, state.getMessage());
 
         revalidate();
         repaint();
@@ -228,8 +272,8 @@ public class ScenePanel extends JPanel implements PropertyChangeListener {
         }
     }
 
-    // Updates status bar's text and color based on loading state or error message.
-    private void updateStatusBar(boolean loading, String error) {
+    // Updates status bar's text and color: loading first, then an error, then an information message.
+    private void updateStatusBar(boolean loading, String error, String message) {
         Color defaultColor = UIManager.getColor("Label.foreground");
         if (defaultColor == null) {
             defaultColor = Color.DARK_GRAY;
@@ -241,6 +285,9 @@ public class ScenePanel extends JPanel implements PropertyChangeListener {
         } else if (error != null && !error.isBlank()) {
             statusLabel.setForeground(Color.RED);
             statusLabel.setText(error);
+        } else if (message != null && !message.isBlank()) {
+            statusLabel.setForeground(MESSAGE_COLOR);
+            statusLabel.setText(message);
         } else {
             statusLabel.setForeground(defaultColor);
             statusLabel.setText(" ");

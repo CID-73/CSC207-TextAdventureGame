@@ -33,6 +33,12 @@ public class GeminiClient implements GeminiApi {
     /** Model used when GEMINI_MODEL is not set. Check Google AI Studio for the models your key can use. */
     public static final String DEFAULT_MODEL = "gemini-3.1-flash-lite";
 
+    private static final Duration CONNECT_TIMEOUT = Duration.ofSeconds(10);
+    // Writing a scene can take a while, so allow more time for the answer than for connecting
+    private static final Duration REQUEST_TIMEOUT = Duration.ofSeconds(30);
+    private static final int HTTP_OK = 200;
+    private static final int HTTP_TOO_MANY_REQUESTS = 429;
+
     private static final String ENDPOINT =
             "https://generativelanguage.googleapis.com/v1beta/models/%s:generateContent";
 
@@ -55,7 +61,7 @@ public class GeminiClient implements GeminiApi {
         this.apiKey = apiKey;
         this.model = model;
         this.http = HttpClient.newBuilder()
-                .connectTimeout(Duration.ofSeconds(10))
+                .connectTimeout(CONNECT_TIMEOUT)
                 .build();
     }
 
@@ -91,7 +97,7 @@ public class GeminiClient implements GeminiApi {
         HttpRequest httpRequest = HttpRequest.newBuilder(URI.create(String.format(ENDPOINT, model)))
                 .header("Content-Type", "application/json")
                 .header("x-goog-api-key", apiKey)
-                .timeout(Duration.ofSeconds(30))
+                .timeout(REQUEST_TIMEOUT)
                 .POST(HttpRequest.BodyPublishers.ofString(request.toString()))
                 .build();
 
@@ -106,10 +112,10 @@ public class GeminiClient implements GeminiApi {
         }
 
         int status = response.statusCode();
-        if (status == 429) {
+        if (status == HTTP_TOO_MANY_REQUESTS) {
             throw new GeminiException("Gemini rate limit reached (HTTP 429); try again later");
         }
-        if (status != 200) {
+        if (status != HTTP_OK) {
             throw new GeminiException("Gemini returned HTTP " + status);
         }
         return extractText(response.body());

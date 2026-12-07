@@ -2,6 +2,10 @@ package engine;
 
 import java.util.List;
 
+/**
+ * Writes a new scene when the player picks a path that hasn't been written yet.
+ * The engine only depends on this interface; gemini.GeminiSceneGenerator implements it.
+ */
 public interface SceneGenerator {
     /**
      * Creates the scene the player moves to after picking a choice.

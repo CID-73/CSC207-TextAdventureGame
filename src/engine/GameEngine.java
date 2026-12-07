@@ -15,6 +15,7 @@
 // + boolean isOver()
 // + List<NpcView> getNpcs()
 // + String talkTo(int npcIndex, String message)
+// + SavedGame toSavedGame()
 package engine;
 
 import api.ChoiceView;
@@ -35,6 +36,9 @@ public class GameEngine implements Game {
     static final int MAX_GENERATED_SCENES = 8;
     // How many recent scenes are sent to the generator
     static final int RECENT_SCENE_COUNT = 5;
+    // How many choices a generated scene (that isn't an ending) must have
+    static final int MIN_GENERATED_CHOICES = 2;
+    static final int MAX_GENERATED_CHOICES = 3;
 
     // Attributes
     private final Story story;
@@ -83,6 +87,31 @@ public class GameEngine implements Game {
         this.state = new GameState(playerName, story.getStartNode().getId());
         this.generator = generator;
         this.dialogueService = dialogueService;
+    }
+
+    /**
+     * Continues a saved game exactly where it was left.
+     *
+     * @param saved           the saved game
+     * @param generator       creates missing scenes; null to turn generation off
+     * @param dialogueService produces NPC replies; null if NPCs can't reply
+     */
+    public GameEngine(SavedGame saved, SceneGenerator generator, NpcDialogueService dialogueService) {
+        this.story = saved.getStory();
+        this.state = saved.getState();
+        this.generatedCount = saved.getGeneratedCount();
+        this.generator = generator;
+        this.dialogueService = dialogueService;
+    }
+
+    /**
+     * Takes a snapshot of this game so it can be saved and continued later.
+     * The snapshot shares the story and state with this game, so save it right away.
+     *
+     * @return the current story, state and generated scene count
+     */
+    public SavedGame toSavedGame() {
+        return new SavedGame(story, state, generatedCount);
     }
 
     /**
@@ -201,8 +230,9 @@ public class GameEngine implements Game {
         if (mustEnd && !texts.isEmpty()) {
             throw new SceneGenerationException("The story should end here, but the new scene has choices");
         }
-        if (!mustEnd && (texts.size() < 2 || texts.size() > 3)) {
-            throw new SceneGenerationException("The new scene should have 2-3 choices, but has " + texts.size());
+        if (!mustEnd && (texts.size() < MIN_GENERATED_CHOICES || texts.size() > MAX_GENERATED_CHOICES)) {
+            throw new SceneGenerationException("The new scene should have " + MIN_GENERATED_CHOICES + "-"
+                    + MAX_GENERATED_CHOICES + " choices, but has " + texts.size());
         }
 
         // Each new choice points to a scene that doesn't exist yet;

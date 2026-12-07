@@ -10,7 +10,14 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
-public class DemoStory {
+/**
+ * Builds "The Dragon's Cave", the small demo story used by the console and the GUI.
+ */
+public final class DemoStory {
+
+    private DemoStory() {
+        // only static methods
+    }
 
     /**
      * A small story with two NPCs, used until stories are loaded from elsewhere.

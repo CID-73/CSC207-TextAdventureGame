@@ -4,6 +4,10 @@ import java.util.ArrayList;
 import java.util.Collections;
 import java.util.List;
 
+/**
+ * A scene returned by a SceneGenerator: its description and the texts of its choices.
+ * The engine turns it into a StoryNode.
+ */
 public class GeneratedScene {
 
     // Attributes

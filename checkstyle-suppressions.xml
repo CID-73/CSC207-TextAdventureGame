@@ -1,0 +1,11 @@
+<?xml version="1.0"?>
+<!DOCTYPE suppressions PUBLIC
+        "-//Checkstyle//DTD SuppressionFilter Configuration 1.2//EN"
+        "https://checkstyle.org/dtds/suppressions_1_2.dtd">
+
+<!-- Places where a rule is turned off on purpose, with the reason. -->
+<suppressions>
+    <!-- Swing layouts are full of pixel sizes and gaps (e.g. setSize(900, 650));
+         naming every one of them as a constant would make the views harder to read. -->
+    <suppress checks="MagicNumber" files="[\\/]gui[\\/]"/>
+</suppressions>

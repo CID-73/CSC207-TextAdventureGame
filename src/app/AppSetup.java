@@ -3,6 +3,7 @@
 // AppSetup
 // + static Function<String, Game> gameFactory()
 // + static Function<String, Game> gameFactory(Supplier<String> apiKey)
+// + static GameRestorer gameRestorer(Supplier<String> apiKey)
 // + static String apiKey(ApiKeyStore store)
 // + static boolean hasGemini()
 package app;
@@ -14,6 +15,7 @@ import engine.SceneGenerator;
 import gemini.GeminiClient;
 import gemini.GeminiNpcDialogueService;
 import gemini.GeminiSceneGenerator;
+import usecase.loadgame.GameRestorer;
 
 import java.util.HashMap;
 import java.util.Map;
@@ -24,7 +26,7 @@ import java.util.function.Supplier;
  * Puts the pieces together (story, engine, Gemini), so ui.Main and the GUI
  * don't each have to know how a game is built.
  */
-public class AppSetup {
+public final class AppSetup {
 
     private AppSetup() {
         // only static methods
@@ -50,20 +52,42 @@ public class AppSetup {
      * @return given the player's name, creates a new game
      */
     public static Function<String, Game> gameFactory(Supplier<String> apiKey) {
-        // Remember the client for the last key, so every game with the same key shares one
-        Map<String, GeminiClient> clients = new HashMap<>();
-        return playerName -> {
-            String key = apiKey.get();
-            GeminiClient gemini = null;
-            if (key != null && !key.isBlank()) {
-                gemini = clients.get(key);
-                if (gemini == null) {
-                    clients.clear();
-                    gemini = GeminiClient.fromKey(key);
-                    clients.put(key, gemini);
-                }
+        Supplier<GeminiClient> gemini = clientFor(apiKey);
+        return playerName -> newGame(playerName, gemini.get());
+    }
+
+    /**
+     * Used by the Load Game use case to continue a saved game, with Gemini if a key is available now.
+     *
+     * @param apiKey gives the current key, or null / blank to continue without Gemini
+     * @return turns a saved game into a playable game
+     */
+    public static GameRestorer gameRestorer(Supplier<String> apiKey) {
+        Supplier<GeminiClient> gemini = clientFor(apiKey);
+        return saved -> {
+            GeminiClient client = gemini.get();
+            if (client == null) {
+                return new GameEngine(saved, null, null);
             }
-            return newGame(playerName, gemini);
+            return new GameEngine(saved, new GeminiSceneGenerator(client), new GeminiNpcDialogueService(client));
+        };
+    }
+
+    // Gives a client for the current key (null without a key), reusing it while the key stays the same
+    private static Supplier<GeminiClient> clientFor(Supplier<String> apiKey) {
+        Map<String, GeminiClient> clients = new HashMap<>();
+        return () -> {
+            String key = apiKey.get();
+            if (key == null || key.isBlank()) {
+                return null;
+            }
+            GeminiClient client = clients.get(key);
+            if (client == null) {
+                clients.clear();
+                client = GeminiClient.fromKey(key);
+                clients.put(key, client);
+            }
+            return client;
         };
     }
 

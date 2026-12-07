@@ -59,6 +59,37 @@
           <mainClass>ui.Main</mainClass>
         </configuration>
       </plugin>
+      <plugin>
+        <!-- Style check: "mvn checkstyle:check" shows problems; "mvn verify" fails if there are any.
+             Rules are in checkstyle.xml; checkstyle-suppressions.xml turns a few off where they don't fit. -->
+        <groupId>org.apache.maven.plugins</groupId>
+        <artifactId>maven-checkstyle-plugin</artifactId>
+        <version>3.6.0</version>
+        <dependencies>
+          <dependency>
+            <groupId>com.puppycrawl.tools</groupId>
+            <artifactId>checkstyle</artifactId>
+            <version>10.21.0</version>
+          </dependency>
+        </dependencies>
+        <configuration>
+          <configLocation>checkstyle.xml</configLocation>
+          <!-- config_loc is the folder of checkstyle.xml; the IntelliJ plugin sets it the same way -->
+          <propertyExpansion>config_loc=${project.basedir}</propertyExpansion>
+          <consoleOutput>true</consoleOutput>
+          <violationSeverity>warning</violationSeverity>
+          <failOnViolation>true</failOnViolation>
+        </configuration>
+        <executions>
+          <execution>
+            <id>checkstyle</id>
+            <phase>verify</phase>
+            <goals>
+              <goal>check</goal>
+            </goals>
+          </execution>
+        </executions>
+      </plugin>
     </plugins>
   </build>
 </project>

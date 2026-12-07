@@ -46,6 +46,32 @@ public class GameState {
     }
 
     /**
+     * Rebuilds a game state that was saved earlier.
+     *
+     * @param playerName    the player's name
+     * @param currentNodeId the ID of the scene the player is in
+     * @param history       the IDs of the scenes visited so far, oldest first; must end with currentNodeId
+     * @param conversations each NPC's conversation, keyed by NPC ID, oldest line first
+     * @throws IllegalArgumentException if history is empty or doesn't end with currentNodeId
+     */
+    public GameState(String playerName, String currentNodeId, List<String> history,
+                     Map<String, List<DialogueLine>> conversations) {
+        if (history == null || history.isEmpty()
+                || !history.get(history.size() - 1).equals(currentNodeId)) {
+            throw new IllegalArgumentException("History must end with the current scene: " + currentNodeId);
+        }
+        this.playerName = playerName;
+        this.currentNodeId = currentNodeId;
+        this.history = new ArrayList<>(history);
+        this.conversations = new HashMap<>();
+        if (conversations != null) {
+            for (Map.Entry<String, List<DialogueLine>> entry : conversations.entrySet()) {
+                this.conversations.put(entry.getKey(), new ArrayList<>(entry.getValue()));
+            }
+        }
+    }
+
+    /**
      * @return the player's name
      */
     public String getPlayerName() {
@@ -87,6 +113,19 @@ public class GameState {
             return List.of();
         }
         return Collections.unmodifiableList(conversation);
+    }
+
+    /**
+     * Every conversation so far; used to save the game.
+     *
+     * @return the IDs of the NPCs the player has talked to, each with their conversation (all unmodifiable)
+     */
+    public Map<String, List<DialogueLine>> getConversations() {
+        Map<String, List<DialogueLine>> copy = new HashMap<>();
+        for (Map.Entry<String, List<DialogueLine>> entry : conversations.entrySet()) {
+            copy.put(entry.getKey(), Collections.unmodifiableList(entry.getValue()));
+        }
+        return Collections.unmodifiableMap(copy);
     }
 
     /**

@@ -19,6 +19,10 @@ import java.io.PrintStream;
 import java.util.List;
 import java.util.Scanner;
 
+/**
+ * The text version of the game: prints the scene, then reads a choice number,
+ * "T&lt;n&gt;" to talk to an NPC, or "bye" to end a conversation.
+ */
 public class ConsoleUI {
     private static final String LEAVE_COMMAND = "bye";
 

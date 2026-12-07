@@ -7,6 +7,7 @@
 // - Game game   // null until start()
 // + GameController(Function<String, Game> gameFactory, GameViewModel viewModel, TaskRunner runner)
 // + void start(String playerName)
+// + void continueWith(Game loadedGame)
 // + void choose(int choiceIndex)
 // + void restart()
 // + Game getGame()
@@ -95,6 +96,24 @@ public class GameController {
             return;
         }
 
+        show(newGame);
+    }
+
+    /**
+     * Switches to a game that already exists, e.g. one loaded from a save file,
+     * and shows its current scene.
+     *
+     * @param loadedGame the game to continue
+     */
+    public void continueWith(Game loadedGame) {
+        if (viewModel.isLoading() || loadedGame == null) {
+            return;
+        }
+        show(loadedGame);
+    }
+
+    // Makes newGame the running game and shows its current scene
+    private void show(Game newGame) {
         game = newGame;
         viewModel.setTitle(game.getTitle());
         viewModel.setPlayerName(game.getPlayerName());
@@ -102,6 +121,7 @@ public class GameController {
         viewModel.setStarted(true);
         viewModel.setLoading(false);
         viewModel.setError(null);
+        viewModel.setMessage(null);
         viewModel.fireChanged();
     }
 
@@ -123,6 +143,7 @@ public class GameController {
         }
         viewModel.setLoading(true);
         viewModel.setError(null);
+        viewModel.setMessage(null);
         viewModel.fireChanged();
 
         // Keep a reference, so the background work always uses the game it started with
@@ -161,6 +182,7 @@ public class GameController {
         viewModel.setStarted(false);
         viewModel.setOver(false);
         viewModel.setError(null);
+        viewModel.setMessage(null);
         viewModel.fireChanged();
     }
 

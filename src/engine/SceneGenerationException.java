@@ -1,6 +1,10 @@
 package engine;
 
-public class SceneGenerationException extends IllegalStateException{
+/**
+ * Thrown when a new scene could not be generated (e.g. Gemini failed or returned a bad scene).
+ * The player stays in the current scene and can try again.
+ */
+public class SceneGenerationException extends IllegalStateException {
 
     /**
      * @param message what went wrong, shown to the player

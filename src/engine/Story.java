@@ -1,6 +1,7 @@
 // Story: the whole story (title, start node, all nodes); only requires the start node to exist
 package engine;
 
+import java.util.Collection;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.Map;
@@ -23,9 +24,27 @@ public class Story {
     private Map<String, StoryNode> nodes;
     private Map<String, Npc> npcs;
 
+    /**
+     * Creates a story without NPCs.
+     *
+     * @param title       the story's title
+     * @param startNodeId the ID of the scene the game starts in; must be in nodes
+     * @param nodes       the scenes, keyed by node ID
+     * @throws IllegalArgumentException if the start node is missing
+     */
     public Story(String title, String startNodeId, Map<String, StoryNode> nodes) {
         this(title, startNodeId, nodes, new HashMap<>());
     }
+
+    /**
+     * Creates a story with NPCs.
+     *
+     * @param title       the story's title
+     * @param startNodeId the ID of the scene the game starts in; must be in nodes
+     * @param nodes       the scenes, keyed by node ID
+     * @param npcs        the NPCs, keyed by NPC ID; every NPC ID used in a scene must be here
+     * @throws IllegalArgumentException if the start node is missing or a scene uses an unknown NPC
+     */
     public Story(String title, String startNodeId, Map<String, StoryNode> nodes, Map<String, Npc> npcs) {
         this.title = title;
         this.startNodeId = startNodeId;
@@ -49,6 +68,25 @@ public class Story {
         return nodes.get(startNodeId);
     }
 
+    public String getStartNodeId() {
+        return startNodeId;
+    }
+
+    /**
+     * Every scene in the story, including generated ones; used to save the game.
+     *
+     * @return an unmodifiable view of all scenes, in no particular order
+     */
+    public Collection<StoryNode> getNodes() {
+        return Collections.unmodifiableCollection(nodes.values());
+    }
+
+    /**
+     * Looks up a scene by its ID.
+     *
+     * @param nodeId the ID of the scene to look up
+     * @return the scene, or an empty Optional if it doesn't exist (yet)
+     */
     public Optional<StoryNode> findNode(String nodeId) {
         return Optional.ofNullable(nodes.get(nodeId));
     }
